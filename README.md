@@ -45,6 +45,16 @@ Abra `http://localhost:3000`. A senha do painel aparece no terminal e fica em `a
 
 ## Colocar na VPS (só na primeira vez)
 
+**Jeito rápido:** entre na VPS como root (`ssh root@IP-DA-VPS`) e rode:
+
+```bash
+bash <(curl -fsSL "https://raw.githubusercontent.com/alefecostta/casamento-abel-beatriz./main/deploy/instalar-vps.sh")
+```
+
+O script instala tudo, pede a senha do painel e deixa o site no ar pelo IP. Com domínio já apontando para a VPS, coloque o domínio no final do comando (`... instalar-vps.sh") meudominio.com.br`) para ativar também o HTTPS.
+
+**Passo a passo manual:**
+
 Exemplo para Ubuntu/Debian, como usuário com `sudo`:
 
 ```bash
