@@ -113,6 +113,16 @@ Depois, na VPS: `pm2 restart casamento`.
 
 O script baixa a versão nova e reinicia o site. Os dados do servidor não são apagados.
 
+## Ver o endereço e o status do site
+
+Na VPS, dentro de `~/casamento`:
+
+```bash
+./deploy/status.sh
+```
+
+Mostra o IP da VPS, o endereço do site e do painel, e confere se o servidor, o Nginx, o domínio e o HTTPS estão funcionando.
+
 ## Backup
 
 Os dados ficam só na VPS. Faça cópia de vez em quando:
