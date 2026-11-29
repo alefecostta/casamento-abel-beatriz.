@@ -9,6 +9,7 @@ No painel dá para:
 
 - **Produtos:** adicionar, editar, duplicar e excluir presentes (nome, categoria, valor e foto).
 - **Confirmações:** ver quem confirmou presença, com pessoas confirmadas, quem vai e quem não vai, respostas por dia, recados, busca, filtros e exportação para planilha.
+- **Hospedagem** e **Beleza:** adicionar, editar, reordenar e excluir as sugestões de hospedagem e as maquiadoras/cabeleireiras, além dos textos de cada seção.
 - **Fotos:** trazer para o servidor as fotos do Casar.com e dos produtos, e remover fotos da galeria.
 - **Pagamento e backup:** chave PIX, link do Casar.com, baixar e restaurar backup.
 

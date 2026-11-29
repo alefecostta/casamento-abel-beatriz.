@@ -30,6 +30,14 @@ function safePayUrl(value) {
   }
 }
 
+// Links de hospedagem/beleza: aceita https, http, WhatsApp, telefone e âncoras do próprio site
+function safeLink(value) {
+  const url = String(value || '').trim();
+  if (/^#[\w-]*$/.test(url)) return url;
+  if (/^(https?:\/\/|tel:|mailto:)/i.test(url)) return url;
+  return '#';
+}
+
 function payUrlFor(giftId) {
   const item = (siteData.giftsSection.items || []).find(i => i.id === giftId);
   return item ? safePayUrl(item.payUrl) : '';
@@ -864,25 +872,25 @@ function renderLodging() {
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateLodgingField(${idx}, 'icon', this.innerText)"
           class="text-3xl text-[var(--rose)] mb-4 inline-block"
-        >${item.icon || '⌂'}</div>
+        >${escapeHtml(item.icon || '⌂')}</div>
 
         <p
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateLodgingField(${idx}, 'category', this.innerText)"
           class="eyebrow text-[var(--rose)] mb-2 text-[0.7rem]"
-        >${item.category || ''}</p>
+        >${escapeHtml(item.category || '')}</p>
 
         <h3
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateLodgingField(${idx}, 'name', this.innerText)"
           class="text-[var(--rose-dark)] font-semibold mb-3 text-xl md:text-[1.35rem]"
-        >${item.name || ''}</h3>
+        >${escapeHtml(item.name || '')}</h3>
 
         <p
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateLodgingField(${idx}, 'description', this.innerText)"
           class="text-[#594849] text-[1.05rem] leading-relaxed mb-4"
-        >${item.description || ''}</p>
+        >${escapeHtml(item.description || '')}</p>
       </div>
 
       <div class="pt-4 border-t border-[#f2e5dc] mt-2 space-y-2">
@@ -890,17 +898,17 @@ function renderLodging() {
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateLodgingField(${idx}, 'info', this.innerText)"
           class="text-xs font-work text-[#756264]"
-        >✨ ${item.info || ''}</p>
+        >✨ ${escapeHtml(item.info || '')}</p>
 
         <p
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateLodgingField(${idx}, 'contact', this.innerText)"
           class="text-xs font-work text-[#453334] font-medium"
-        >📞 ${item.contact || ''}</p>
+        >📞 ${escapeHtml(item.contact || '')}</p>
 
         <div class="pt-2 flex flex-wrap items-center gap-2">
-          <a href="${item.link || '#'}" target="_blank" rel="noopener noreferrer" class="inline-block btn-outline-rose px-4 py-2 rounded-[3px] text-[11px] uppercase tracking-[0.14em] font-semibold no-underline">
-            ${item.linkText || 'Ver Localização / Contato'}
+          <a href="${escapeHtml(safeLink(item.link))}" ${safeLink(item.link).startsWith('#') ? '' : 'target="_blank" rel="noopener noreferrer"'} class="inline-block btn-outline-rose px-4 py-2 rounded-[3px] text-[11px] uppercase tracking-[0.14em] font-semibold no-underline">
+            ${escapeHtml(item.linkText || 'Ver Localização / Contato')}
           </a>
           ${
             isEditMode
@@ -977,25 +985,25 @@ function renderBeauty() {
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateBeautyField(${idx}, 'icon', this.innerText)"
           class="text-3xl text-[var(--rose)] mb-4 inline-block"
-        >${item.icon || '✧'}</div>
+        >${escapeHtml(item.icon || '✧')}</div>
 
         <p
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateBeautyField(${idx}, 'specialty', this.innerText)"
           class="eyebrow text-[var(--rose)] mb-2 text-[0.7rem]"
-        >${item.specialty || ''}</p>
+        >${escapeHtml(item.specialty || '')}</p>
 
         <h3
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateBeautyField(${idx}, 'name', this.innerText)"
           class="text-[var(--rose-dark)] font-semibold mb-3 text-xl md:text-[1.35rem]"
-        >${item.name || ''}</h3>
+        >${escapeHtml(item.name || '')}</h3>
 
         <p
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateBeautyField(${idx}, 'description', this.innerText)"
           class="text-[#594849] text-[1.05rem] leading-relaxed mb-4"
-        >${item.description || ''}</p>
+        >${escapeHtml(item.description || '')}</p>
       </div>
 
       <div class="pt-4 border-t border-[#f2e5dc] mt-2 space-y-2">
@@ -1003,23 +1011,23 @@ function renderBeauty() {
           contenteditable="${isEditMode ? 'true' : 'false'}"
           onblur="updateBeautyField(${idx}, 'info', this.innerText)"
           class="text-xs font-work text-[#756264]"
-        >💄 ${item.info || ''}</p>
+        >💄 ${escapeHtml(item.info || '')}</p>
 
         <div class="flex items-center justify-between text-xs font-work text-[#453334] font-medium">
           <span
             contenteditable="${isEditMode ? 'true' : 'false'}"
             onblur="updateBeautyField(${idx}, 'contact', this.innerText)"
-          >📱 ${item.contact || ''}</span>
+          >📱 ${escapeHtml(item.contact || '')}</span>
           <span
             contenteditable="${isEditMode ? 'true' : 'false'}"
             onblur="updateBeautyField(${idx}, 'instagram', this.innerText)"
             class="text-[var(--rose-dark)]"
-          >${item.instagram || ''}</span>
+          >${escapeHtml(item.instagram || '')}</span>
         </div>
 
         <div class="pt-2 flex flex-wrap items-center gap-2">
-          <a href="${item.link || '#'}" target="_blank" rel="noopener noreferrer" class="inline-block btn-rose px-4 py-2 rounded-[3px] text-[11px] uppercase tracking-[0.14em] font-medium no-underline">
-            Agendar / Contato
+          <a href="${escapeHtml(safeLink(item.link))}" ${safeLink(item.link).startsWith('#') ? '' : 'target="_blank" rel="noopener noreferrer"'} class="inline-block btn-rose px-4 py-2 rounded-[3px] text-[11px] uppercase tracking-[0.14em] font-medium no-underline">
+            ${escapeHtml(item.linkText || 'Agendar / Contato')}
           </a>
           ${
             isEditMode

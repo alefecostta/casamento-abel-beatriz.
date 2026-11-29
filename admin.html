@@ -127,6 +127,7 @@
       background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--rose-dark);
     }
     .icon-btn:hover { background: #f4e9e3; }
+    .icon-btn[disabled] { opacity: .35; cursor: default; }
     .icon-btn.del { color: var(--danger); }
     .icon-btn.del:hover { background: #fbeaea; }
     .empty-state {
@@ -220,6 +221,15 @@
       table.rsvp td.c-del { grid-column: 2; grid-row: 2; }
     }
 
+    /* Hospedagem / beleza */
+    .guide-row { grid-template-columns: 56px minmax(0, 1fr) auto; }
+    .guide-icon { width: 56px; height: 56px; border-radius: 10px; background: #f4e9e3; display: grid; place-items: center; font-size: 26px; color: var(--rose); }
+    .guide-meta { font-size: 14px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .guide-meta a { color: var(--rose-dark); }
+    textarea.field { min-height: 88px; resize: vertical; line-height: 1.45; }
+    .inline-action { background: none; border: 0; padding: 6px 0 0; color: var(--rose-dark); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    @media (max-width: 760px) { .guide-row { grid-template-columns: 48px minmax(0, 1fr); } .guide-icon { width: 48px; height: 48px; } .guide-row .actions { grid-column: 1 / -1; } }
+
     /* Modal */
     dialog {
       border: 0; padding: 0; border-radius: 14px; width: min(640px, calc(100vw - 24px));
@@ -310,6 +320,8 @@
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" id="tab-products" aria-selected="true" data-view="products">Produtos</button>
         <button class="tab" role="tab" id="tab-rsvp" aria-selected="false" data-view="rsvp">Confirmações <span id="rsvp-tab-count"></span></button>
+        <button class="tab" role="tab" id="tab-lodging" aria-selected="false" data-view="lodging">Hospedagem</button>
+        <button class="tab" role="tab" id="tab-beauty" aria-selected="false" data-view="beauty">Beleza</button>
         <button class="tab" role="tab" id="tab-photos" aria-selected="false" data-view="photos">Fotos</button>
         <button class="tab" role="tab" id="tab-settings" aria-selected="false" data-view="settings">Pagamento e backup</button>
       </div>
@@ -381,6 +393,54 @@
             </select>
           </div>
           <div id="rsvp-list"></div>
+        </div>
+      </section>
+
+      <!-- Sugestões de hospedagem -->
+      <section id="view-lodging" hidden>
+        <div class="head-row">
+          <div>
+            <h2>Sugestões de hospedagem</h2>
+            <div class="stats">Hotéis, pousadas e casas indicadas aos convidados que vêm de fora.</div>
+          </div>
+          <button class="btn btn-primary" type="button" data-guide-add="lodging">+ Nova hospedagem</button>
+        </div>
+        <div class="list" id="lodging-list"></div>
+        <div class="panel" style="margin-top:18px">
+          <h3>Textos da seção</h3>
+          <p>O título e a introdução que aparecem acima dos cartões no site.</p>
+          <form class="form-grid" data-guide-texts="lodging">
+            <div class="two">
+              <div><label class="lbl" for="lodging-kicker">Chamada (texto pequeno)</label><input class="field" id="lodging-kicker" maxlength="80" /></div>
+              <div><label class="lbl" for="lodging-title">Título</label><input class="field" id="lodging-title" maxlength="120" /></div>
+            </div>
+            <div><label class="lbl" for="lodging-intro">Introdução</label><textarea class="field" id="lodging-intro" rows="3" maxlength="600"></textarea></div>
+            <div class="btn-row" style="margin-top:0"><button class="btn btn-primary" type="submit">Salvar textos</button></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Maquiadoras e cabeleireiras -->
+      <section id="view-beauty" hidden>
+        <div class="head-row">
+          <div>
+            <h2>Maquiadoras e cabeleireiras</h2>
+            <div class="stats">Profissionais de maquiagem e cabelo indicadas aos convidados.</div>
+          </div>
+          <button class="btn btn-primary" type="button" data-guide-add="beauty">+ Nova profissional</button>
+        </div>
+        <div class="list" id="beauty-list"></div>
+        <div class="panel" style="margin-top:18px">
+          <h3>Textos da seção</h3>
+          <p>O título e a introdução que aparecem acima dos cartões no site.</p>
+          <form class="form-grid" data-guide-texts="beauty">
+            <div class="two">
+              <div><label class="lbl" for="beauty-kicker">Chamada (texto pequeno)</label><input class="field" id="beauty-kicker" maxlength="80" /></div>
+              <div><label class="lbl" for="beauty-title">Título</label><input class="field" id="beauty-title" maxlength="120" /></div>
+            </div>
+            <div><label class="lbl" for="beauty-intro">Introdução</label><textarea class="field" id="beauty-intro" rows="3" maxlength="600"></textarea></div>
+            <div class="btn-row" style="margin-top:0"><button class="btn btn-primary" type="submit">Salvar textos</button></div>
+          </form>
         </div>
       </section>
 
@@ -499,6 +559,25 @@
         <div class="right">
           <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
           <button type="submit" class="btn btn-primary" id="p-save">Salvar produto</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal de hospedagem / beleza -->
+  <dialog id="guide-dialog" aria-labelledby="guide-dialog-title">
+    <form id="guide-form" method="dialog">
+      <div class="modal-head">
+        <h3 id="guide-dialog-title">Editar</h3>
+        <button type="button" class="close-x" data-guide-close aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body" id="guide-fields"></div>
+      <p class="error" id="guide-error" role="alert" style="padding:0 24px"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="guide-delete">Excluir</button>
+        <div class="right">
+          <button type="button" class="btn btn-ghost" data-guide-close>Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="guide-save">Salvar</button>
         </div>
       </div>
     </form>
@@ -634,6 +713,7 @@
       $('app-view').hidden = false;
       fillSettings();
       renderAll();
+      renderGuides();
       loadRsvps(true);
     }
 
@@ -948,6 +1028,8 @@
       $('view-settings').hidden = tab.dataset.view !== 'settings';
       $('view-photos').hidden = tab.dataset.view !== 'photos';
       $('view-rsvp').hidden = tab.dataset.view !== 'rsvp';
+      $('view-lodging').hidden = tab.dataset.view !== 'lodging';
+      $('view-beauty').hidden = tab.dataset.view !== 'beauty';
       if (tab.dataset.view === 'rsvp') loadRsvps();
     }));
 
@@ -1153,6 +1235,191 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+
+    // ---------- hospedagem e beleza ----------
+    const GUIDES = {
+      lodging: {
+        noun: 'hospedagem',
+        icons: ['⌂', '✧', '❀', '♡', '✦', '☼'],
+        fields: [
+          { key: 'name', label: 'Nome do local', required: true, max: 120 },
+          { key: 'category', label: 'Localização ou distância', placeholder: 'Ex.: Centro · Pindaí - BA', max: 80 },
+          { key: 'description', label: 'Descrição', type: 'textarea', max: 600 },
+          { key: 'info', label: 'Comodidades / observação', placeholder: 'Ex.: Café da manhã incluso · Estacionamento', max: 160 },
+          { key: 'contact', label: 'Telefone de contato', placeholder: '(77) 99999-0000', max: 60 },
+          { key: 'link', label: 'Link do botão', type: 'link', placeholder: 'https://maps.google.com/... ou https://wa.me/55...', max: 2000 },
+          { key: 'linkText', label: 'Texto do botão', placeholder: 'Ver no Mapa', max: 40 },
+          { key: 'icon', label: 'Ícone', type: 'icon' }
+        ],
+        blank: () => ({ icon: '⌂', name: '', category: '', description: '', info: '', contact: '', link: '', linkText: 'Ver no Mapa' }),
+        sub: it => [it.category, it.contact].filter(Boolean).join(' · ')
+      },
+      beauty: {
+        noun: 'profissional',
+        icons: ['✧', '❀', '♡', '✦', '☼', '⌂'],
+        fields: [
+          { key: 'name', label: 'Nome da profissional ou salão', required: true, max: 120 },
+          { key: 'specialty', label: 'Especialidade', placeholder: 'Ex.: Maquiagem & Penteados', max: 80 },
+          { key: 'description', label: 'Descrição', type: 'textarea', max: 600 },
+          { key: 'info', label: 'Observação', placeholder: 'Ex.: Atendimento a domicílio mediante agendamento', max: 160 },
+          { key: 'contact', label: 'Telefone / WhatsApp', placeholder: '(77) 99999-0000', max: 60, whatsapp: true },
+          { key: 'instagram', label: 'Instagram', placeholder: '@perfil', max: 60 },
+          { key: 'link', label: 'Link do botão de agendamento', type: 'link', placeholder: 'https://wa.me/55... ou https://instagram.com/...', max: 2000 },
+          { key: 'linkText', label: 'Texto do botão', placeholder: 'Agendar / Contato', max: 40 },
+          { key: 'icon', label: 'Ícone', type: 'icon' }
+        ],
+        blank: () => ({ icon: '❀', name: '', specialty: '', description: '', info: '', contact: '', instagram: '', link: '', linkText: 'Agendar / Contato' }),
+        sub: it => [it.specialty, it.contact, it.instagram].filter(Boolean).join(' · ')
+      }
+    };
+    let guideEditing = null; // { key, id }
+
+    function guideSection(key) {
+      if (!data[key] || typeof data[key] !== 'object') data[key] = {};
+      if (!Array.isArray(data[key].items)) data[key].items = [];
+      return data[key];
+    }
+
+    const validLink = u => !u || /^#[\w-]*$/.test(u) || /^(https?:\/\/|tel:|mailto:)/i.test(u);
+
+    function renderGuide(key) {
+      const sec = guideSection(key);
+      const list = sec.items;
+      $(`${key}-kicker`).value = sec.kicker || '';
+      $(`${key}-title`).value = sec.title || '';
+      $(`${key}-intro`).value = sec.intro || '';
+      if (!list.length) {
+        $(`${key}-list`).innerHTML = `<div class="empty-state">Nenhuma ${GUIDES[key].noun} cadastrada ainda.</div>`;
+        return;
+      }
+      $(`${key}-list`).innerHTML = list.map((it, i) => `
+        <article class="row guide-row">
+          <div class="guide-icon" aria-hidden="true">${esc(it.icon || GUIDES[key].icons[0])}</div>
+          <div>
+            <div class="name">${esc(it.name || 'Sem nome')}</div>
+            <div class="guide-meta">${esc(GUIDES[key].sub(it))}</div>
+          </div>
+          <div class="actions">
+            <button type="button" class="icon-btn" data-guide-move="${key}:${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Mover para cima">↑</button>
+            <button type="button" class="icon-btn" data-guide-move="${key}:${i}:1" ${i === list.length - 1 ? 'disabled' : ''} aria-label="Mover para baixo">↓</button>
+            <button type="button" class="icon-btn" data-guide-edit="${key}:${esc(it.id)}">Editar</button>
+            <button type="button" class="icon-btn del" data-guide-del="${key}:${esc(it.id)}" aria-label="Excluir ${esc(it.name)}">Excluir</button>
+          </div>
+        </article>`).join('');
+    }
+
+    function renderGuides() { renderGuide('lodging'); renderGuide('beauty'); }
+
+    function openGuideEditor(key, id) {
+      const cfg = GUIDES[key];
+      const sec = guideSection(key);
+      const item = id == null ? null : sec.items.find(x => String(x.id) === String(id));
+      guideEditing = { key, id: item ? item.id : null };
+      const values = item || cfg.blank();
+      $('guide-dialog-title').textContent = item ? `Editar ${cfg.noun}` : `Nova ${cfg.noun}`;
+      $('guide-fields').innerHTML = cfg.fields.map(f => {
+        const v = esc(values[f.key] || '');
+        const id2 = `gf-${f.key}`;
+        if (f.type === 'textarea') return `<div><label class="lbl" for="${id2}">${f.label}</label><textarea class="field" id="${id2}" maxlength="${f.max}" rows="3">${v}</textarea></div>`;
+        if (f.type === 'icon') return `<div><label class="lbl" for="${id2}">${f.label}</label><select class="field" id="${id2}">${
+          [...new Set([values.icon || cfg.icons[0], ...cfg.icons])].map(ic => `<option value="${esc(ic)}" ${ic === values.icon ? 'selected' : ''}>${esc(ic)}</option>`).join('')
+        }</select></div>`;
+        return `<div><label class="lbl" for="${id2}">${f.label}${f.required ? '' : ' <span style="font-weight:400;color:var(--muted)">(opcional)</span>'}</label>
+          <input class="field" id="${id2}" ${f.type === 'link' ? 'inputmode="url"' : ''} maxlength="${f.max}" placeholder="${esc(f.placeholder || '')}" value="${v}" ${f.required ? 'required' : ''} />
+          ${f.whatsapp ? '<button type="button" class="inline-action" id="gf-make-wa">Usar este número como link do WhatsApp</button>' : ''}
+        </div>`;
+      }).join('');
+      $('guide-error').textContent = '';
+      $('guide-delete').hidden = !item;
+      const wa = $('gf-make-wa');
+      if (wa) wa.addEventListener('click', () => {
+        let digits = $('gf-contact').value.replace(/\D/g, '');
+        if (digits.length < 10) { $('guide-error').textContent = 'Digite o telefone com DDD primeiro.'; return; }
+        if (!digits.startsWith('55')) digits = '55' + digits;
+        $('gf-link').value = `https://wa.me/${digits}`;
+        if (!$('gf-linkText').value.trim()) $('gf-linkText').value = 'Agendar pelo WhatsApp';
+        $('guide-error').textContent = '';
+      });
+      $('guide-dialog').showModal();
+      $('gf-name').focus();
+    }
+
+    document.querySelectorAll('[data-guide-close]').forEach(b => b.addEventListener('click', () => $('guide-dialog').close()));
+    document.querySelectorAll('[data-guide-add]').forEach(b => b.addEventListener('click', () => openGuideEditor(b.dataset.guideAdd, null)));
+
+    $('guide-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const { key, id } = guideEditing || {};
+      if (!key) return;
+      const cfg = GUIDES[key];
+      const values = {};
+      cfg.fields.forEach(f => { values[f.key] = ($(`gf-${f.key}`).value || '').trim(); });
+      if (!values.name) return ($('guide-error').textContent = 'Informe o nome.');
+      if (!validLink(values.link)) return ($('guide-error').textContent = 'O link deve começar com https:// (ou ser um link de WhatsApp/Maps).');
+      const sec = guideSection(key);
+      const before = JSON.stringify(sec.items);
+      if (id == null) sec.items.push({ id: `${key}-${Date.now()}`, ...values });
+      else {
+        const it = sec.items.find(x => String(x.id) === String(id));
+        if (it) Object.assign(it, values);
+      }
+      $('guide-save').disabled = true;
+      const ok = await save(id == null ? 'Adicionado ao site.' : 'Atualizado no site.');
+      $('guide-save').disabled = false;
+      if (ok) { $('guide-dialog').close(); renderGuide(key); }
+      else sec.items = JSON.parse(before);
+    });
+
+    $('guide-delete').addEventListener('click', () => {
+      const { key, id } = guideEditing || {};
+      $('guide-dialog').close();
+      if (key) askGuideDelete(key, id);
+    });
+
+    function askGuideDelete(key, id) {
+      const sec = guideSection(key);
+      const idx = sec.items.findIndex(x => String(x.id) === String(id));
+      if (idx < 0) return;
+      $('confirm-title').textContent = 'Excluir do site?';
+      $('confirm-text').textContent = `“${sec.items[idx].name}” sai da seção do site.`;
+      $('confirm-yes').textContent = 'Excluir';
+      confirmAction = async () => {
+        const i = sec.items.findIndex(x => String(x.id) === String(id));
+        if (i < 0) return;
+        const removed = sec.items.splice(i, 1);
+        renderGuide(key);
+        if (!(await save('Excluído do site.'))) { sec.items.splice(i, 0, ...removed); renderGuide(key); }
+      };
+      $('confirm-dialog').showModal();
+    }
+
+    ['lodging', 'beauty'].forEach(key => {
+      $(`${key}-list`).addEventListener('click', async e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.dataset.guideEdit) openGuideEditor(key, btn.dataset.guideEdit.split(':').slice(1).join(':'));
+        else if (btn.dataset.guideDel) askGuideDelete(key, btn.dataset.guideDel.split(':').slice(1).join(':'));
+        else if (btn.dataset.guideMove) {
+          const [, i, dir] = btn.dataset.guideMove.split(':');
+          const items = guideSection(key).items;
+          const a = Number(i), b = a + Number(dir);
+          if (b < 0 || b >= items.length) return;
+          [items[a], items[b]] = [items[b], items[a]];
+          renderGuide(key);
+          if (!(await save('Ordem atualizada.'))) { [items[a], items[b]] = [items[b], items[a]]; renderGuide(key); }
+        }
+      });
+      document.querySelector(`[data-guide-texts="${key}"]`).addEventListener('submit', async e => {
+        e.preventDefault();
+        const sec = guideSection(key);
+        const before = { kicker: sec.kicker, title: sec.title, intro: sec.intro };
+        sec.kicker = $(`${key}-kicker`).value.trim();
+        sec.title = $(`${key}-title`).value.trim();
+        sec.intro = $(`${key}-intro`).value.trim();
+        if (!(await save('Textos da seção salvos.'))) Object.assign(sec, before);
+      });
     });
 
     // ---------- fotos ----------
