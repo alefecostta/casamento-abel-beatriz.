@@ -1,8 +1,3 @@
-// Cópia do HTML original, usada para exportar a versão de arquivo único com as edições
-const ORIGINAL_PAGE_HTML = document.getElementById('site-data')
-  ? '<!DOCTYPE html>\n' + document.documentElement.outerHTML
-  : null;
-
 // Estado principal do site e carrinho
 let siteData = JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA));
 let isEditMode = false;
@@ -11,8 +6,47 @@ let cart = [];
 let leafletMap = null;
 let leafletMarker = null;
 let replacePhotoTargetIndex = null;
+let serverMode = false;  // true quando o site é servido pelo server.js
+let serverAdmin = false; // true quando o navegador fez login no /adminconsole
 
-const STORAGE_KEY = 'casamento_abel_beatriz_site_data_v4';
+// Escapa textos enviados por convidados antes de colocar no HTML
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Controla quem vê o botão "Editar Site" e o atalho para o painel
+function applyAdminVisibility() {
+  const canEdit = !serverMode || serverAdmin;
+  const editBtn = document.getElementById('toggle-edit-btn');
+  if (editBtn) editBtn.style.display = canEdit ? '' : 'none';
+  const adminLink = document.getElementById('admin-console-link');
+  if (adminLink) adminLink.style.display = serverMode && serverAdmin ? '' : 'none';
+}
+
+function showErrorToast(message) {
+  let toast = document.getElementById('server-error-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'server-error-toast';
+    toast.setAttribute('role', 'alert');
+    toast.style.cssText =
+      'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);' +
+      'background:#7f1d1d;color:#fff;padding:12px 18px;border-radius:8px;font:500 14px/1.4 "Work Sans",sans-serif;' +
+      'box-shadow:0 10px 30px rgba(0,0,0,.25)';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.style.display = 'block';
+  clearTimeout(window._serverErrorTimer);
+  window._serverErrorTimer = setTimeout(() => (toast.style.display = 'none'), 6000);
+}
+
+const STORAGE_KEY = 'casamento_abel_beatriz_site_data_v1';
 const CART_STORAGE_KEY = 'casamento_abel_beatriz_cart_v1';
 const IDB_NAME = 'CasamentoAbelBeatrizDB';
 const IDB_STORE = 'siteState';
@@ -95,24 +129,7 @@ function formatBRL(value) {
 }
 
 // Carregamento inicial (prioriza IndexedDB -> servidor local -> localStorage -> padrão)
-function setupAdminAccess() {
-  const ADMIN_FLAG = 'casamento_abel_beatriz_admin';
-  const params = new URLSearchParams(window.location.search);
-  const hash = window.location.hash.toLowerCase();
-  try {
-    if (params.has('sair')) localStorage.removeItem(ADMIN_FLAG);
-    else if (params.has('admin') || hash === '#admin') localStorage.setItem(ADMIN_FLAG, '1');
-  } catch (e) {}
-  let isAdmin = params.has('admin') || hash === '#admin';
-  try {
-    isAdmin = isAdmin || (!params.has('sair') && localStorage.getItem(ADMIN_FLAG) === '1');
-  } catch (e) {}
-  const floating = document.getElementById('admin-floating');
-  if (floating) floating.style.display = isAdmin ? 'flex' : 'none';
-}
-
 async function initSite() {
-  setupAdminAccess();
   try {
     const savedCart = localStorage.getItem(CART_STORAGE_KEY);
     if (savedCart) cart = JSON.parse(savedCart);
@@ -122,25 +139,40 @@ async function initSite() {
 
   let loaded = false;
 
-  // 1. Tenta carregar do IndexedDB (suporta muitas fotos de alta qualidade)
-  const idbData = await loadFromIndexedDB();
-  if (idbData && idbData.hero) {
-    siteData = deepMerge(JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA)), idbData);
-    loaded = true;
-  }
-
-  // 2. Se estiver em servidor HTTP, tenta /api/data
-  if (!loaded && window.location.protocol.startsWith('http')) {
+  // 1. Se estiver no servidor (node server.js), ele é a fonte oficial dos dados:
+  //    o que for salvo no /adminconsole aparece para todos os convidados.
+  if (window.location.protocol.startsWith('http')) {
     try {
-      const resp = await fetch('/api/data', { cache: 'no-store' });
-      if (resp.ok) {
+      const resp = await fetch('/api/data', { cache: 'no-store', credentials: 'same-origin' });
+      const type = resp.headers.get('content-type') || '';
+      if (resp.ok && type.includes('application/json')) {
         const serverJson = await resp.json();
+        serverMode = true;
         if (serverJson && !serverJson.empty && serverJson.hero) {
           siteData = deepMerge(JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA)), serverJson);
-          loaded = true;
+        }
+        if (serverJson && Array.isArray(serverJson.rsvpSubmissions)) {
+          siteData.rsvpSubmissions = serverJson.rsvpSubmissions;
+        }
+        if (serverJson && serverJson.empty) delete siteData._rev;
+        loaded = true;
+        try {
+          const me = await fetch('/api/admin/me', { cache: 'no-store', credentials: 'same-origin' });
+          serverAdmin = me.ok && (await me.json()).admin === true;
+        } catch (e) {
+          serverAdmin = false;
         }
       }
     } catch (e) {}
+  }
+
+  // 2. Sem servidor: tenta o IndexedDB (suporta muitas fotos de alta qualidade)
+  if (!loaded) {
+    const idbData = await loadFromIndexedDB();
+    if (idbData && idbData.hero) {
+      siteData = deepMerge(JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA)), idbData);
+      loaded = true;
+    }
   }
 
   // 3. Fallback para localStorage
@@ -162,62 +194,7 @@ async function initSite() {
   renderAll();
   initMap();
   setupEditableListeners();
-  loadRemoteContent();
-}
-
-// Presentes e dados de pagamento cadastrados no painel /admin (Google Planilhas).
-// Se a planilha não responder, o site continua com a lista embutida.
-const GIFT_PLACEHOLDER =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="#faf5ef"/><text x="80" y="98" font-size="56" text-anchor="middle">🎁</text></svg>'
-  );
-
-async function loadRemoteContent() {
-  const endpoint = getRsvpEndpoint();
-  if (!endpoint) return;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15000);
-    const resp = await fetch(`${endpoint}?action=public`, { cache: 'no-store', signal: ctrl.signal });
-    clearTimeout(timer);
-    const data = await resp.json();
-    if (!data || !data.ok) return;
-
-    if (Array.isArray(data.gifts) && data.gifts.length) {
-      const safeImg = v =>
-        /^(data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+|https:\/\/[^"'<>\s]+)$/.test(v || '') ? v : '';
-      siteData.giftsSection.items = data.gifts
-        .filter(g => g && g.title)
-        .map(g => ({
-          id: Number(g.id),
-          title: escapeHtml(g.title),
-          price: Math.max(0, Number(g.price) || 0),
-          category: escapeHtml(g.category || 'Outros'),
-          img: safeImg(g.img)
-        }));
-      // Mantém o carrinho do convidado coerente com a lista atual
-      cart = cart
-        .map(c => {
-          const g = siteData.giftsSection.items.find(i => i.id === c.id);
-          return g ? { ...c, title: g.title, price: g.price, img: g.img } : null;
-        })
-        .filter(Boolean);
-      try {
-        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-      } catch (e) {}
-      updateCartBadges();
-      populateGiftCategories();
-      renderGiftsList();
-    }
-
-    const cfg = data.config || {};
-    if (cfg.pixKey) siteData.giftsSection.pixKey = cfg.pixKey;
-    if (cfg.pixHolder) siteData.giftsSection.pixHolder = cfg.pixHolder;
-    if (/^https:\/\//.test(cfg.casarUrl || '')) siteData.giftsSection.casarUrl = cfg.casarUrl;
-  } catch (err) {
-    console.warn('Painel indisponível, usando a lista embutida:', err);
-  }
+  applyAdminVisibility();
 }
 
 function deepMerge(target, source) {
@@ -1211,9 +1188,9 @@ function renderGiftsList() {
         <div>
           <div class="w-full h-44 bg-white rounded-[3px] flex items-center justify-center p-3 mb-4 overflow-hidden border border-[#f5ebe6]">
             <img
-              src="${item.img || item.imgOriginal || GIFT_PLACEHOLDER}"
+              src="${item.img}"
               alt="${(item.title || '').replace(/"/g, '&quot;')}"
-              ${item.imgOriginal ? `onerror="if(this.src!=='${item.imgOriginal}'){this.src='${item.imgOriginal}'}"` : ''}
+              loading="lazy"
               class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300"
             />
           </div>
@@ -1463,7 +1440,7 @@ function showCheckoutOptions() {
 function copyPixKey() {
   const key = siteData.giftsSection.pixKey || '';
   if (!key || key === 'Informe sua chave PIX no Modo Edição') {
-    alert('A chave PIX ainda não foi informada pelos noivos. Você pode presentear pelo site do Casar.com (opção ao lado).');
+    alert('Para configurar a sua chave PIX, ative o botão "Editar Site" no canto inferior direito e clique em "Configurar Chave PIX".');
     return;
   }
   navigator.clipboard?.writeText(key);
@@ -1473,302 +1450,153 @@ function copyPixKey() {
 // ============================================================================
 // RSVP (CONFIRMAÇÃO DE PRESENÇA)
 // ============================================================================
-// ============================================================================
-// CONFIRMAÇÃO DE PRESENÇA (RSVP) — respostas vão para uma lista privada dos noivos
-// ============================================================================
-function escapeHtml(str) {
-  return String(str == null ? '' : str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function getRsvpEndpoint() {
-  return ((siteData.rsvpConfig && siteData.rsvpConfig.endpoint) || '').trim();
-}
-
-// Onde as respostas são guardadas: 'google' (planilha), 'server' (node server.js) ou 'local' (só teste)
-function getRsvpMode() {
-  if (getRsvpEndpoint()) return 'google';
-  if (window.location.protocol.startsWith('http')) return 'server';
-  return 'local';
-}
-
-// Cria um campo de nome para cada acompanhante (número de pessoas - 1)
-function renderCompanionFields() {
-  const wrap = document.getElementById('companions-wrap');
-  const fields = document.getElementById('companions-fields');
-  if (!wrap || !fields) return;
-
-  const count = Math.min(20, Math.max(1, parseInt(document.getElementById('guest-count').value, 10) || 1));
-  const attendance = document.getElementById('attendance').value;
-  const needed = attendance === 'Não' ? 0 : count - 1;
-
-  // Preserva o que já foi digitado
-  const current = Array.from(fields.querySelectorAll('input')).map(i => i.value);
-
-  if (needed <= 0) {
-    wrap.classList.add('hidden');
-    fields.innerHTML = '';
-    return;
-  }
-
-  fields.innerHTML = Array.from({ length: needed })
-    .map(
-      (_, i) => `
-      <input type="text" maxlength="100" required class="field companion-name"
-        placeholder="Acompanhante ${i + 1} — nome completo"
-        aria-label="Nome do acompanhante ${i + 1}"
-        value="${escapeHtml(current[i] || '')}" />`
-    )
-    .join('');
-  wrap.classList.remove('hidden');
-}
-
-async function sendRsvp(entry) {
-  const mode = getRsvpMode();
-
-  if (mode === 'google') {
-    // O Google Apps Script não devolve cabeçalhos CORS no POST; 'no-cors' envia normalmente.
-    await fetch(getRsvpEndpoint(), {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(entry)
-    });
-    return;
-  }
-
-  if (mode === 'server') {
-    const resp = await fetch('/api/rsvp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(entry)
-    });
-    if (!resp.ok) throw new Error('Servidor respondeu ' + resp.status);
-    return;
-  }
-
-  // Modo teste (arquivo aberto no computador, sem planilha configurada)
-  if (!Array.isArray(siteData.rsvpSubmissions)) siteData.rsvpSubmissions = [];
-  siteData.rsvpSubmissions.unshift(entry);
-  await saveSiteData(false);
-}
-
-async function handleRsvpSubmit(event) {
+function handleRsvpSubmit(event) {
   event.preventDefault();
   const name = document.getElementById('guest-name').value.trim();
+  const count = parseInt(document.getElementById('guest-count').value, 10) || 1;
   const attendance = document.getElementById('attendance').value;
   const message = document.getElementById('guest-message').value.trim();
-  const companions = Array.from(document.querySelectorAll('#companions-fields .companion-name'))
-    .map(i => i.value.trim())
-    .filter(Boolean);
-  const count =
-    attendance === 'Não' ? 0 : Math.max(1, parseInt(document.getElementById('guest-count').value, 10) || 1);
 
   if (!name || !attendance) return;
 
-  const entry = {
+  if (!Array.isArray(siteData.rsvpSubmissions)) {
+    siteData.rsvpSubmissions = [];
+  }
+
+  if (serverMode) {
+    submitRsvpToServer({ name, count, attendance, message });
+    return;
+  }
+
+  siteData.rsvpSubmissions.unshift({
     id: Date.now(),
     name,
-    attendance,
     count,
-    companions,
+    attendance,
     message,
     createdAt: new Date().toLocaleString('pt-BR')
-  };
+  });
 
+  saveSiteData(false);
+  updateRsvpBadge();
+  showRsvpThanks(name, count, attendance);
+}
+
+// Envia a confirmação para o servidor (fica guardada em rsvps.json)
+async function submitRsvpToServer(payload) {
   const btn = document.getElementById('submit-rsvp');
   const feedback = document.getElementById('rsvp-feedback');
-  if (btn) {
-    btn.disabled = true;
-    btn.style.opacity = '0.6';
-  }
-
+  if (btn) btn.disabled = true;
   try {
-    await sendRsvp(entry);
-    if (feedback) {
-      const extra = companions.length ? ` com ${companions.join(', ')}` : '';
-      feedback.textContent =
-        attendance === 'Sim'
-          ? `Obrigado, ${name}! Sua presença${extra} foi confirmada (${count} pessoa${count > 1 ? 's' : ''}). Estamos muito felizes em celebrar com você!`
-          : `Obrigado por nos avisar, ${name}. Sentiremos sua falta!`;
-      feedback.className = 'p-4 rounded bg-[#f2e5dc] border border-[#ad6f72] text-[#78494e] font-work text-sm';
+    const resp = await fetch('/api/rsvp', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await resp.json().catch(() => ({}));
+    if (!resp.ok || !result.ok) throw new Error(result.error || 'Não foi possível enviar sua resposta.');
+    if (serverAdmin && result.entry) {
+      siteData.rsvpSubmissions.unshift(result.entry);
+      updateRsvpBadge();
     }
-    document.getElementById('rsvp-form').reset();
-    document.getElementById('guest-count').value = '1';
-    renderCompanionFields();
-  } catch (err) {
-    console.warn('Falha ao enviar RSVP:', err);
+    showRsvpThanks(payload.name, payload.count, payload.attendance);
+  } catch (e) {
     if (feedback) {
-      feedback.textContent =
-        'Não foi possível enviar sua resposta agora. Verifique sua internet e tente novamente, ou avise os noivos diretamente.';
-      feedback.className = 'p-4 rounded bg-red-50 border border-red-300 text-red-800 font-work text-sm';
+      feedback.textContent = `${e.message} Tente novamente em instantes.`;
+      feedback.classList.remove('hidden');
     }
   } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.style.opacity = '';
-    }
+    if (btn) btn.disabled = false;
   }
+}
+
+function showRsvpThanks(name, count, attendance) {
+  const feedback = document.getElementById('rsvp-feedback');
+  if (feedback) {
+    feedback.textContent =
+      attendance === 'Sim'
+        ? `Obrigado, ${name}! Sua presença (${count} pessoa${count > 1 ? 's' : ''}) foi confirmada com sucesso. Estamos muito felizes em celebrar com você!`
+        : `Obrigado por nos avisar, ${name}. Sentiremos sua falta!`;
+    feedback.classList.remove('hidden');
+  }
+
+  document.getElementById('rsvp-form').reset();
+  document.getElementById('guest-count').value = '1';
 }
 
 function updateRsvpBadge() {
-  /* A contagem agora fica na lista privada (protegida por senha). */
+  const badge = document.getElementById('rsvp-count-badge');
+  if (badge) {
+    badge.textContent = (siteData.rsvpSubmissions || []).length;
+  }
 }
-
-let lastRsvpRows = [];
 
 function openRsvpAdminModal() {
   const modal = document.getElementById('rsvp-admin-modal');
-  const info = document.getElementById('rsvp-source-info');
-  const endpointInput = document.getElementById('rsvp-endpoint-input');
-  if (!modal) return;
+  const list = document.getElementById('rsvp-submissions-list');
+  if (!modal || !list) return;
 
-  const mode = getRsvpMode();
-  if (info) {
-    info.innerHTML =
-      mode === 'google'
-        ? '✅ As respostas estão sendo guardadas na sua <strong>Planilha Google</strong> (só vocês dois têm acesso). Digite a senha para ver a lista aqui ou abra a planilha direto no Google Drive.'
-        : mode === 'server'
-        ? 'As respostas estão sendo guardadas no servidor (<code>node server.js</code>), no arquivo <strong>rsvps.json</strong>. Digite a senha para ver a lista.'
-        : '⚠️ <strong>Modo teste:</strong> a planilha ainda não foi configurada, então as respostas ficam só neste navegador e os convidados não conseguem enviar para vocês. Configure o Google Planilhas abaixo (no Modo de Edição).';
-  }
-  if (endpointInput) endpointInput.value = getRsvpEndpoint();
+  const subs = siteData.rsvpSubmissions || [];
+  if (!subs.length) {
+    list.innerHTML = `<p class="text-[#594849] py-6 text-center">Nenhuma confirmação de presença recebida ainda.</p>`;
+  } else {
+    const totalConfirmed = subs
+      .filter(s => s.attendance === 'Sim')
+      .reduce((acc, s) => acc + (Number(s.count) || 1), 0);
 
-  if (mode === 'local') {
-    renderRsvpRows((siteData.rsvpSubmissions || []).map(normalizeRsvpRow));
-  } else if (!lastRsvpRows.length) {
-    document.getElementById('rsvp-submissions-list').innerHTML = '';
+    list.innerHTML = `
+      <div class="p-3 rounded bg-[#faf5ef] border border-[#e8d9d1] mb-3 font-medium text-[#78494e]">
+        Total de convidados confirmados ("Sim"): <strong>${totalConfirmed} pessoa(s)</strong> em ${subs.length} resposta(s)
+      </div>
+      ${subs
+        .map(
+          (s, idx) => `
+        <div class="p-3.5 rounded border border-[#e8d9d1] bg-white flex items-start justify-between gap-3">
+          <div>
+            <div class="font-semibold text-[#453334] text-sm">
+              ${escapeHtml(s.name)}
+              <span class="ml-2 px-2 py-0.5 rounded text-[11px] ${
+                s.attendance === 'Sim' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+              }">${s.attendance === 'Sim' ? `Vai comparecer (${Number(s.count) || 1})` : 'Não poderá ir'}</span>
+            </div>
+            ${s.message ? `<p class="text-[#594849] mt-1 italic">"${escapeHtml(s.message)}"</p>` : ''}
+            <span class="text-[10px] text-[#756264] block mt-1">${escapeHtml(s.createdAt || '')}</span>
+          </div>
+          <button type="button" onclick="deleteRsvpSubmission(${idx})" class="text-red-600 hover:text-red-800 text-xs">Excluir</button>
+        </div>
+      `
+        )
+        .join('')}
+    `;
   }
   modal.classList.remove('hidden');
 }
 
-function normalizeRsvpRow(r) {
-  const companions = Array.isArray(r.companions)
-    ? r.companions
-    : String(r.companions || '')
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean);
-  return {
-    createdAt: r.createdAt || '',
-    name: r.name || '',
-    attendance: r.attendance || '',
-    count: Number(r.count) || 0,
-    companions,
-    message: r.message || ''
-  };
-}
-
-async function loadRsvpList(event) {
-  if (event) event.preventDefault();
-  const list = document.getElementById('rsvp-submissions-list');
-  const key = (document.getElementById('rsvp-admin-key').value || '').trim();
-  const mode = getRsvpMode();
-
-  if (mode === 'local') {
-    renderRsvpRows((siteData.rsvpSubmissions || []).map(normalizeRsvpRow));
-    return;
-  }
-  if (!key) {
-    list.innerHTML = '<p class="text-red-700 py-3">Digite a senha da lista.</p>';
-    return;
-  }
-
-  list.innerHTML = '<p class="text-[#594849] py-4 text-center">Carregando lista…</p>';
-  try {
-    const url =
-      mode === 'google'
-        ? `${getRsvpEndpoint()}?action=list&key=${encodeURIComponent(key)}`
-        : `/api/rsvps?key=${encodeURIComponent(key)}`;
-    const resp = await fetch(url, { cache: 'no-store' });
-    const data = await resp.json();
-    if (!data.ok) {
-      list.innerHTML = '<p class="text-red-700 py-3">Senha incorreta.</p>';
+async function deleteRsvpSubmission(idx) {
+  const entry = siteData.rsvpSubmissions[idx];
+  if (!entry) return;
+  if (serverMode) {
+    try {
+      const resp = await fetch('/api/admin/rsvp/delete', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: entry.id })
+      });
+      if (!resp.ok) throw new Error();
+    } catch (e) {
+      showErrorToast('Não foi possível excluir a confirmação no servidor.');
       return;
     }
-    renderRsvpRows((data.rows || []).map(normalizeRsvpRow));
-  } catch (err) {
-    list.innerHTML =
-      '<p class="text-red-700 py-3">Não foi possível carregar a lista. Confira o link da planilha e a sua internet.</p>';
-  }
-}
-
-function renderRsvpRows(rows) {
-  const list = document.getElementById('rsvp-submissions-list');
-  lastRsvpRows = rows;
-  if (!rows.length) {
-    list.innerHTML = '<p class="text-[#594849] py-6 text-center">Nenhuma confirmação de presença recebida ainda.</p>';
+    siteData.rsvpSubmissions.splice(idx, 1);
+    updateRsvpBadge();
+    openRsvpAdminModal();
     return;
   }
-  const yes = rows.filter(r => r.attendance === 'Sim');
-  const totalPeople = yes.reduce((acc, r) => acc + (r.count || 1), 0);
-  const noCount = rows.length - yes.length;
-
-  list.innerHTML = `
-    <div class="grid grid-cols-3 gap-2 mb-2 text-center">
-      <div class="p-3 rounded bg-emerald-50 border border-emerald-200"><div class="text-2xl font-semibold text-emerald-800">${totalPeople}</div><div class="text-emerald-800">pessoas confirmadas</div></div>
-      <div class="p-3 rounded bg-[#faf5ef] border border-[#e8d9d1]"><div class="text-2xl font-semibold text-[#78494e]">${yes.length}</div><div class="text-[#594849]">respostas "Sim"</div></div>
-      <div class="p-3 rounded bg-red-50 border border-red-200"><div class="text-2xl font-semibold text-red-800">${noCount}</div><div class="text-red-800">não poderão ir</div></div>
-    </div>
-    ${rows
-      .map(
-        s => `
-      <div class="p-3.5 rounded border border-[#e8d9d1] bg-white">
-        <div class="font-semibold text-[#453334] text-sm">
-          ${escapeHtml(s.name)}
-          <span class="ml-2 px-2 py-0.5 rounded text-[11px] ${
-            s.attendance === 'Sim' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-          }">${s.attendance === 'Sim' ? `Vai comparecer · ${s.count} pessoa${s.count > 1 ? 's' : ''}` : 'Não poderá ir'}</span>
-        </div>
-        ${
-          s.companions.length
-            ? `<p class="text-[#453334] mt-1">👥 Acompanhantes: ${s.companions.map(escapeHtml).join(', ')}</p>`
-            : ''
-        }
-        ${s.message ? `<p class="text-[#594849] mt-1 italic">"${escapeHtml(s.message)}"</p>` : ''}
-        <span class="text-[10px] text-[#756264] block mt-1">${escapeHtml(s.createdAt)}</span>
-      </div>`
-      )
-      .join('')}
-  `;
-}
-
-function downloadRsvpCsv() {
-  if (!lastRsvpRows.length) {
-    alert('Carregue a lista primeiro (digite a senha e clique em "Ver lista").');
-    return;
-  }
-  const cell = v => {
-    let t = String(v == null ? '' : v);
-    if (/^[=+\-@]/.test(t)) t = "'" + t;
-    return '"' + t.replace(/"/g, '""') + '"';
-  };
-  const header = ['Data', 'Nome', 'Vai comparecer?', 'Nº de pessoas', 'Acompanhantes', 'Recado'];
-  const lines = [header.map(cell).join(';')].concat(
-    lastRsvpRows.map(r =>
-      [r.createdAt, r.name, r.attendance, r.count, r.companions.join(', '), r.message].map(cell).join(';')
-    )
-  );
-  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'lista-de-confirmados.csv';
-  a.click();
-}
-
-function saveRsvpEndpoint() {
-  const val = (document.getElementById('rsvp-endpoint-input').value || '').trim();
-  if (val && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(val)) {
-    alert('O link deve ter este formato:\nhttps://script.google.com/macros/s/XXXXXXXX/exec');
-    return;
-  }
-  if (!siteData.rsvpConfig) siteData.rsvpConfig = {};
-  siteData.rsvpConfig.endpoint = val;
+  siteData.rsvpSubmissions.splice(idx, 1);
   saveSiteData(true);
+  updateRsvpBadge();
   openRsvpAdminModal();
 }
 
@@ -1821,15 +1649,32 @@ async function saveSiteData(showNotification = true) {
     // Caso muitas fotos ultrapassem 5MB, o IndexedDB acima já salvou tudo com segurança
   }
 
-  // 3. Se estiver rodando em servidor local, grava no disco
-  if (window.location.protocol.startsWith('http')) {
+  // 3. No servidor, grava no disco para todos os convidados (somente admin logado)
+  if (serverMode) {
+    if (!serverAdmin) {
+      showErrorToast('Para salvar no site oficial, faça login em /adminconsole.');
+      return;
+    }
     try {
-      await fetch('/api/save', {
+      const { rsvpSubmissions, ...payload } = siteData;
+      const resp = await fetch('/api/save', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(siteData)
+        body: JSON.stringify(payload)
       });
-    } catch (e) {}
+      const result = await resp.json().catch(() => ({}));
+      if (resp.ok && result.ok) {
+        siteData._rev = result.rev;
+      } else {
+        if (resp.status === 401) serverAdmin = false;
+        showErrorToast(result.error || 'Não foi possível salvar no servidor.');
+        return;
+      }
+    } catch (e) {
+      showErrorToast('Sem conexão com o servidor. As alterações ficaram só neste navegador.');
+      return;
+    }
   }
 
   if (showNotification) {
@@ -1879,48 +1724,22 @@ function applyPresetPalette(rose, roseDark, roseSoft) {
   saveSiteData(true);
 }
 
-// Exporta as edições para publicar no site.
-// - Versão de arquivo único (site-arquivo-unico.html): baixa o HTML completo, já com as edições.
-// - Versão em pasta (index.html + default-data.js): baixa o default-data.js atualizado.
-function getExportData() {
-  const data = JSON.parse(JSON.stringify(siteData));
-  data.rsvpSubmissions = []; // respostas de teste não vão para o site publicado
-  return data;
-}
-
-function downloadBlob(content, filename, type) {
-  const blob = new Blob([content], { type });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
+// Salva diretamente no arquivo default-data.js (via File System Access API) ou faz download
 async function exportStandaloneHtml() {
-  saveAndCaptureEditableTexts();
-  const dataJs = `window.DEFAULT_SITE_DATA = ${JSON.stringify(getExportData(), null, 2)};\n`;
-
-  if (ORIGINAL_PAGE_HTML) {
-    const doc = new DOMParser().parseFromString(ORIGINAL_PAGE_HTML, 'text/html');
-    doc.querySelectorAll('head style:not(#site-style):not(#tailwind-css)').forEach(el => el.remove());
-    const dataScript = doc.getElementById('site-data');
-    dataScript.textContent = '\n' + dataJs.replace(/<\/script/gi, '<\\/script') + '\n';
-    const html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
-    downloadBlob(html, 'index.html', 'text/html;charset=utf-8');
-    alert('Pronto! Baixamos o arquivo "index.html" com todas as edições. Publique esse arquivo no lugar do antigo.');
-    return;
-  }
-
+  const dataJsContent = `window.DEFAULT_SITE_DATA = ${JSON.stringify(siteData, null, 2)};\n`;
   if (window.showSaveFilePicker) {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: 'default-data.js',
-        types: [{ description: 'Arquivo de Dados do Site (JS)', accept: { 'application/javascript': ['.js'] } }]
+        types: [
+          {
+            description: 'Arquivo de Dados do Site (JS)',
+            accept: { 'application/javascript': ['.js'] }
+          }
+        ]
       });
       const writable = await handle.createWritable();
-      await writable.write(dataJs);
+      await writable.write(dataJsContent);
       await writable.close();
       alert('Arquivo default-data.js atualizado com sucesso!');
       return;
@@ -1928,14 +1747,11 @@ async function exportStandaloneHtml() {
       if (err && err.name === 'AbortError') return;
     }
   }
-  downloadBlob(dataJs, 'default-data.js', 'application/javascript;charset=utf-8');
-}
-
-function saveAndCaptureEditableTexts() {
-  if (!isEditMode) return;
-  document.querySelectorAll('[data-editable]').forEach(el => {
-    setNestedValue(siteData, el.getAttribute('data-editable'), el.innerText.trim());
-  });
+  const blob = new Blob([dataJsContent], { type: 'application/javascript;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'default-data.js';
+  a.click();
 }
 
 window.addEventListener('DOMContentLoaded', initSite);

@@ -1,0 +1,13 @@
+{
+  "name": "casamento-abel-beatriz",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Site do casamento de Abel & Beatriz com painel /adminconsole",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

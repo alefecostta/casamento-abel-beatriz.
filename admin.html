@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel · Abel &amp; Beatriz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --rose: #ad6f72;
+      --rose-dark: #78494e;
+      --rose-soft: #e9d4cf;
+      --cream: #faf5ef;
+      --ink: #453334;
+      --muted: #6b5859;
+      --border: #e8d9d1;
+      --card: #fffdfb;
+      --danger: #9b2c2c;
+      --ok: #2f6b4f;
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    html, body { margin: 0; }
+    body {
+      font: 16px/1.5 'Work Sans', system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--cream);
+      min-height: 100vh;
+    }
+    h1, h2, h3 { font-family: 'Alegreya', Georgia, serif; font-weight: 500; color: var(--rose-dark); margin: 0; line-height: 1.15; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1px solid transparent;
+      font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none;
+      transition: background-color .15s, border-color .15s, color .15s;
+    }
+    .btn:focus-visible, .field:focus-visible, .icon-btn:focus-visible, .tab:focus-visible { outline: 3px solid rgba(173,111,114,.45); outline-offset: 2px; }
+    .btn-primary { background: var(--rose); color: #fffaf6; }
+    .btn-primary:hover { background: var(--rose-dark); }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--rose-dark); }
+    .btn-ghost:hover { background: #f4e9e3; }
+    .btn-danger { background: transparent; border-color: #e7c3c3; color: var(--danger); }
+    .btn-danger:hover { background: #fbeaea; }
+    .btn-danger-solid { background: var(--danger); color: #fff; }
+    .btn-danger-solid:hover { background: #7f1d1d; }
+    .btn[disabled] { opacity: .6; cursor: progress; }
+
+    .field {
+      width: 100%; min-height: 44px; padding: 10px 12px; font-size: 16px;
+      background: #fff; border: 1px solid #d9c7c0; border-radius: 6px; outline: none;
+    }
+    .field:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(173,111,114,.15); }
+    label.lbl { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+    /* Login */
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .login-card {
+      width: min(400px, 100%); background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 36px 30px; box-shadow: 0 18px 50px rgba(120,73,78,.12); text-align: center;
+    }
+    .login-card .mark { font-family: 'Alegreya', serif; font-size: 40px; color: var(--rose); line-height: 1; }
+    .login-card h1 { font-size: 32px; margin: 10px 0 4px; }
+    .login-card p { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+    .login-card form { text-align: left; display: grid; gap: 14px; }
+    .error { color: var(--danger); font-size: 14px; min-height: 1.4em; margin: 0; }
+
+    /* Topo */
+    .topbar { background: var(--rose-dark); color: #fffaf6; }
+    .topbar-inner {
+      max-width: 1180px; margin: 0 auto; padding: 14px max(4vw, 16px);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { font-family: 'Alegreya', serif; font-size: 24px; }
+    .brand small { font-family: 'Work Sans', sans-serif; font-size: 13px; opacity: .8; margin-left: 10px; }
+    .topbar a, .topbar button.link {
+      color: #fffaf6; font-size: 14px; text-decoration: none; background: none; border: 1px solid rgba(255,250,246,.35);
+      border-radius: 6px; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; cursor: pointer;
+    }
+    .topbar a:hover, .topbar button.link:hover { background: rgba(255,255,255,.1); }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 24px max(4vw, 16px) 80px; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 22px; overflow-x: auto; }
+    .tab {
+      background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; min-height: 44px;
+      font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; flex: none;
+    }
+    .tab[aria-selected="true"] { color: var(--rose-dark); border-bottom-color: var(--rose); }
+
+    .head-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .head-row h2 { font-size: 34px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .stats strong { color: var(--ink); }
+
+    .toolbar {
+      display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 16px;
+    }
+
+    /* Lista de produtos */
+    .list { display: grid; gap: 10px; }
+    .row {
+      display: grid; grid-template-columns: 76px minmax(0, 1fr) auto auto; align-items: center; gap: 16px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px 10px 10px;
+    }
+    .row:hover { border-color: #d8bdb5; }
+    .thumb {
+      width: 76px; height: 76px; border-radius: 8px; background: #fff; border: 1px solid #f1e5df;
+      display: grid; place-items: center; overflow: hidden;
+    }
+    .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .thumb.empty { color: #c9a9a4; font-size: 12px; text-align: center; }
+    .row .cat { font-size: 12px; color: var(--rose); font-weight: 600; letter-spacing: .02em; }
+    .row .name { font-family: 'Alegreya', serif; font-size: 19px; line-height: 1.25; margin-top: 2px; overflow-wrap: anywhere; }
+    .price { font-weight: 600; font-size: 17px; color: var(--rose-dark); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+    .price small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+    .actions { display: flex; gap: 6px; }
+    .icon-btn {
+      min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border);
+      background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--rose-dark);
+    }
+    .icon-btn:hover { background: #f4e9e3; }
+    .icon-btn.del { color: var(--danger); }
+    .icon-btn.del:hover { background: #fbeaea; }
+    .empty-state {
+      text-align: center; padding: 48px 20px; background: var(--card); border: 1px dashed #d9c7c0;
+      border-radius: 10px; color: var(--muted);
+    }
+
+    /* Configurações */
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 18px; max-width: 720px; }
+    .panel h3 { font-size: 24px; margin-bottom: 4px; }
+    .panel > p { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+    .form-grid { display: grid; gap: 16px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Fotos */
+    .import-status { margin-top: 18px; }
+    .import-status .bar { height: 8px; border-radius: 99px; background: #f0e2dc; overflow: hidden; }
+    .import-status .bar span { display: block; height: 100%; width: 0; background: var(--rose); transition: width .2s; }
+    .import-status p { margin: 10px 0 0; font-size: 15px; color: var(--ink); white-space: pre-line; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+    .photo-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .photo-card .pic { aspect-ratio: 3 / 4; background: #f2e5dc; display: grid; place-items: center; color: #b99590; font-size: 12px; text-align: center; }
+    .photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-card .meta { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; }
+    .photo-card .tag { color: var(--muted); }
+    .photo-card .tag.local { color: var(--ok); font-weight: 600; }
+    .photo-card .icon-btn { min-height: 36px; min-width: 36px; padding: 0 10px; }
+
+    /* Confirmações (RSVP) */
+    :root { --yes: #b4555c; --no: #1f7fa6; }
+    .kpis { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .kpi .k-label { font-size: 13px; color: var(--muted); }
+    .kpi .k-value { font-family: 'Alegreya', serif; font-size: 34px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .kpi.hero { background: var(--rose-dark); border-color: var(--rose-dark); color: #fffaf6; }
+    .kpi.hero .k-label { color: #f1dcd8; }
+    .kpi.hero .k-value { color: #fffaf6; font-size: clamp(40px, 5vw, 54px); }
+    .kpi .k-sub { font-size: 13px; margin-top: 2px; color: var(--muted); }
+    .kpi.hero .k-sub { color: #f1dcd8; }
+    .dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+    .card h3 { font-size: 22px; margin-bottom: 4px; }
+    .card .card-sub { font-size: 14px; color: var(--muted); margin: 0 0 16px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin-bottom: 10px; }
+    .legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .split { display: flex; height: 34px; gap: 2px; border-radius: 6px; overflow: hidden; background: #f3e9e5; }
+    .split > div { min-width: 0; }
+    .split-labels { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 14px; }
+    .split-labels strong { font-variant-numeric: tabular-nums; }
+    .people-note { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }
+    .people-note strong { color: var(--ink); }
+    .days { position: relative; }
+    .days-plot { display: flex; align-items: flex-end; gap: 4px; height: 170px; border-bottom: 1px solid #d9c7c0; padding-top: 18px; }
+    .day { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; cursor: default; position: relative; }
+    .day .col { display: flex; flex-direction: column-reverse; gap: 2px; }
+    .day .seg { min-height: 0; }
+    .day .seg:last-child { border-radius: 4px 4px 0 0; }
+    .day:hover .seg { filter: brightness(0.9); }
+    .day .val { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .days-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .tip { position: absolute; z-index: 5; pointer-events: none; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 8px 24px rgba(69,51,52,.15); white-space: nowrap; }
+    .tip b { display: block; margin-bottom: 2px; }
+    .rsvp-tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin-bottom: 12px; }
+    table.rsvp { width: 100%; border-collapse: collapse; font-size: 15px; }
+    table.rsvp th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    table.rsvp td { padding: 12px 10px; border-bottom: 1px solid #f1e5df; vertical-align: top; }
+    table.rsvp td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    table.rsvp th.num { text-align: right; }
+    table.rsvp .msg { color: var(--muted); font-style: italic; overflow-wrap: anywhere; max-width: 420px; }
+    table.rsvp .when { white-space: nowrap; color: var(--muted); font-size: 13px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .badge.yes { background: #f7e3e4; color: #8e3a41; }
+    .badge.no { background: #e1eef5; color: #17607e; }
+    .refresh-info { font-size: 13px; color: var(--muted); }
+    @media (max-width: 980px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi.hero { grid-column: 1 / -1; }
+      .dash-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .rsvp-tools { grid-template-columns: minmax(0, 1fr); }
+      table.rsvp thead { display: none; }
+      table.rsvp tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid #f1e5df; }
+      table.rsvp td { border: 0; padding: 0; }
+      table.rsvp td.num { text-align: left; }
+      table.rsvp td.c-name { grid-column: 1; font-weight: 600; }
+      table.rsvp td.c-ans { grid-column: 2; grid-row: 1; }
+      table.rsvp td.c-num::before { content: 'Pessoas: '; color: var(--muted); }
+      table.rsvp td.c-msg, table.rsvp td.c-when { grid-column: 1 / -1; }
+      table.rsvp td.c-del { grid-column: 2; grid-row: 2; }
+    }
+
+    /* Modal */
+    dialog {
+      border: 0; padding: 0; border-radius: 14px; width: min(640px, calc(100vw - 24px));
+      max-height: calc(100vh - 24px); background: var(--card); color: var(--ink);
+      box-shadow: 0 30px 80px rgba(69,51,52,.35);
+    }
+    dialog::backdrop { background: rgba(69,51,52,.45); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 0; }
+    .modal-head h3 { font-size: 26px; }
+    .close-x { background: none; border: 0; font-size: 28px; line-height: 1; width: 44px; height: 44px; cursor: pointer; color: var(--muted); border-radius: 6px; }
+    .close-x:hover { background: #f4e9e3; }
+    .modal-body { padding: 18px 24px 8px; display: grid; gap: 16px; }
+    .modal-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 16px 24px 22px; border-top: 1px solid var(--border); margin-top: 8px; }
+    .modal-foot .right { display: flex; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+    .two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+
+    .photo-box { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .photo-preview {
+      width: 150px; height: 150px; border-radius: 10px; background: #fff; border: 1px solid var(--border);
+      display: grid; place-items: center; overflow: hidden; color: #c9a9a4; font-size: 13px; text-align: center; padding: 6px;
+    }
+    .photo-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .drop {
+      border: 1.5px dashed #d2b4ad; border-radius: 10px; padding: 14px; text-align: center; background: #fdf8f5; cursor: pointer;
+    }
+    .drop.over { border-color: var(--rose); background: #f8ece7; }
+    .drop strong { color: var(--rose-dark); }
+    .or { text-align: center; font-size: 13px; color: var(--muted); margin: 10px 0; }
+
+    /* Aviso */
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 100;
+      background: var(--ok); color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 15px; font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0,0,0,.2); max-width: calc(100vw - 32px);
+    }
+    .toast.err { background: var(--danger); }
+
+    @media (max-width: 760px) {
+      .toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .toolbar .search { grid-column: 1 / -1; }
+      .row { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; }
+      .thumb { width: 64px; height: 64px; }
+      .actions { grid-column: 1 / -1; justify-content: flex-end; }
+      .head-row h2 { font-size: 28px; }
+    }
+    @media (max-width: 520px) {
+      .two, .photo-box { grid-template-columns: minmax(0, 1fr); }
+      .photo-preview { width: 100%; height: 180px; }
+      .actions .icon-btn { flex: 1; }
+      .modal-foot .right { width: 100%; }
+      .modal-foot .right .btn { flex: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <section id="login-view" class="login-wrap" hidden>
+    <div class="login-card">
+      <div class="mark" aria-hidden="true">✳</div>
+      <h1>Abel &amp; Beatriz</h1>
+      <p>Painel de administração do site</p>
+      <form id="login-form" autocomplete="on">
+        <div>
+          <label class="lbl" for="login-password">Senha do admin</label>
+          <input class="field" id="login-password" type="password" autocomplete="current-password" required />
+        </div>
+        <p class="error" id="login-error" role="alert"></p>
+        <button class="btn btn-primary" type="submit" id="login-btn">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- PAINEL -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">Abel &amp; Beatriz <small>Painel do site</small></div>
+        <div class="top-actions">
+          <a href="/" target="_blank" rel="noopener">Ver site ↗</a>
+          <button type="button" class="link" id="logout-btn">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-products" aria-selected="true" data-view="products">Produtos</button>
+        <button class="tab" role="tab" id="tab-rsvp" aria-selected="false" data-view="rsvp">Confirmações <span id="rsvp-tab-count"></span></button>
+        <button class="tab" role="tab" id="tab-photos" aria-selected="false" data-view="photos">Fotos</button>
+        <button class="tab" role="tab" id="tab-settings" aria-selected="false" data-view="settings">Pagamento e backup</button>
+      </div>
+
+      <!-- Produtos -->
+      <section id="view-products">
+        <div class="head-row">
+          <div>
+            <h2>Lista de presentes</h2>
+            <div class="stats" id="stats"></div>
+          </div>
+          <button class="btn btn-primary" type="button" id="add-btn">+ Novo produto</button>
+        </div>
+
+        <div class="toolbar">
+          <input class="field search" id="search" type="search" placeholder="Buscar por nome ou categoria" aria-label="Buscar produtos" />
+          <select class="field" id="filter-cat" aria-label="Filtrar por categoria"></select>
+          <select class="field" id="sort" aria-label="Ordenar">
+            <option value="alpha">Nome (A–Z)</option>
+            <option value="price-asc">Menor valor</option>
+            <option value="price-desc">Maior valor</option>
+            <option value="recent">Adicionados por último</option>
+          </select>
+        </div>
+
+        <div class="list" id="list"></div>
+      </section>
+
+      <!-- Confirmações -->
+      <section id="view-rsvp" hidden>
+        <div class="head-row">
+          <div>
+            <h2>Confirmações de presença</h2>
+            <div class="refresh-info" id="rsvp-updated"></div>
+          </div>
+          <div class="btn-row" style="margin:0">
+            <button class="btn btn-ghost" type="button" id="rsvp-refresh">Atualizar</button>
+            <button class="btn btn-ghost" type="button" id="rsvp-csv">Exportar planilha (.csv)</button>
+          </div>
+        </div>
+
+        <div class="kpis" id="rsvp-kpis"></div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <h3>Quem vem</h3>
+            <p class="card-sub">Respostas recebidas pelo formulário do site</p>
+            <div id="rsvp-split"></div>
+          </div>
+          <div class="card days">
+            <h3>Respostas por dia</h3>
+            <p class="card-sub" id="days-sub">Últimos 30 dias</p>
+            <div class="legend"><span><i class="sw" style="background:var(--yes)"></i>Vão</span><span><i class="sw" style="background:var(--no)"></i>Não vão</span></div>
+            <div id="rsvp-days"></div>
+            <div class="tip" id="days-tip" hidden></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Lista de respostas</h3>
+          <p class="card-sub">Nome, quantidade de pessoas, resposta e recado de cada convidado</p>
+          <div class="rsvp-tools">
+            <input class="field" id="rsvp-search" type="search" placeholder="Buscar por nome ou recado" aria-label="Buscar confirmações" />
+            <select class="field" id="rsvp-filter" aria-label="Filtrar respostas">
+              <option value="all">Todas as respostas</option>
+              <option value="yes">Só quem vai</option>
+              <option value="no">Só quem não vai</option>
+              <option value="msg">Só com recado</option>
+            </select>
+          </div>
+          <div id="rsvp-list"></div>
+        </div>
+      </section>
+
+      <!-- Fotos -->
+      <section id="view-photos" hidden>
+        <div class="panel">
+          <h3>Trazer fotos do Casar.com</h3>
+          <p>Baixa para o seu servidor as fotos do casal que estão no seu site do Casar.com e as fotos de todos os produtos. Assim o site não depende mais de imagens de outros sites.</p>
+          <div class="form-grid">
+            <div>
+              <label class="lbl" for="import-url">Link do seu site no Casar.com</label>
+              <input class="field" id="import-url" type="url" placeholder="https://noivos.casar.com/..." />
+            </div>
+          </div>
+          <div class="btn-row"><button class="btn btn-primary" type="button" id="import-btn">Importar fotos</button></div>
+          <div class="import-status" id="import-status" role="status" hidden>
+            <div class="bar"><span id="import-bar"></span></div>
+            <p id="import-text"></p>
+          </div>
+        </div>
+
+        <div class="panel" style="max-width:none">
+          <h3>Fotos do casal</h3>
+          <p>Aparecem na seção “Nossa história”, nesta ordem.</p>
+          <div class="photo-grid" id="photo-grid"></div>
+        </div>
+      </section>
+
+      <!-- Configurações -->
+      <section id="view-settings" hidden>
+        <div class="panel">
+          <h3>Pagamento dos presentes</h3>
+          <p>Aparece quando o convidado finaliza o carrinho no site.</p>
+          <form id="pay-form" class="form-grid">
+            <div>
+              <label class="lbl" for="pix-key">Chave PIX</label>
+              <input class="field" id="pix-key" maxlength="140" placeholder="CPF, e-mail, telefone ou chave aleatória" />
+            </div>
+            <div>
+              <label class="lbl" for="pix-holder">Nome de quem recebe o PIX</label>
+              <input class="field" id="pix-holder" maxlength="120" />
+            </div>
+            <div>
+              <label class="lbl" for="casar-url">Link da lista no Casar.com</label>
+              <input class="field" id="casar-url" type="url" maxlength="500" placeholder="https://noivos.casar.com/..." />
+              <div class="hint">Usado no botão “Cartão de crédito em até 6x ou Boleto”.</div>
+            </div>
+            <div class="btn-row"><button class="btn btn-primary" type="submit">Salvar pagamento</button></div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>Backup</h3>
+          <p>Baixe uma cópia de todo o conteúdo do site (textos, fotos, produtos) ou restaure uma cópia anterior.</p>
+          <div class="btn-row">
+            <button class="btn btn-ghost" type="button" id="backup-btn">Baixar backup (.json)</button>
+            <button class="btn btn-ghost" type="button" id="restore-btn">Restaurar backup…</button>
+            <input type="file" id="restore-input" accept="application/json,.json" hidden />
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal de produto -->
+  <dialog id="product-dialog" aria-labelledby="product-dialog-title">
+    <form id="product-form" method="dialog">
+      <div class="modal-head">
+        <h3 id="product-dialog-title">Editar produto</h3>
+        <button type="button" class="close-x" data-close aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="lbl" for="p-title">Nome do produto</label>
+          <input class="field" id="p-title" maxlength="160" required />
+        </div>
+        <div class="two">
+          <div>
+            <label class="lbl" for="p-category">Categoria</label>
+            <select class="field" id="p-category" required></select>
+          </div>
+          <div>
+            <label class="lbl" for="p-price">Valor (R$)</label>
+            <input class="field" id="p-price" inputmode="decimal" placeholder="0,00" required />
+            <div class="hint" id="p-price-hint"></div>
+          </div>
+        </div>
+        <div>
+          <span class="lbl">Foto</span>
+          <div class="photo-box">
+            <div class="photo-preview" id="p-preview">Sem foto</div>
+            <div>
+              <div class="drop" id="p-drop" tabindex="0" role="button" aria-label="Enviar foto do computador">
+                <strong>Enviar foto do computador</strong><br />
+                <span class="hint">ou arraste a imagem aqui · JPG, PNG, WEBP</span>
+              </div>
+              <input type="file" id="p-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+              <div class="or">ou cole o link de uma imagem</div>
+              <input class="field" id="p-img" type="url" maxlength="2000" placeholder="https://..." />
+            </div>
+          </div>
+        </div>
+        <p class="error" id="p-error" role="alert"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="p-delete">Excluir</button>
+        <div class="right">
+          <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="p-save">Salvar produto</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal de confirmação -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" style="width:min(440px,calc(100vw - 24px))">
+    <div class="modal-head"><h3 id="confirm-title">Excluir produto?</h3></div>
+    <div class="modal-body"><p id="confirm-text" style="margin:0"></p></div>
+    <div class="modal-foot">
+      <div class="right">
+        <button type="button" class="btn btn-ghost" id="confirm-no">Cancelar</button>
+        <button type="button" class="btn btn-danger-solid" id="confirm-yes">Excluir</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="/default-data.js"></script>
+  <script>
+  {
+    const $ = id => document.getElementById(id);
+    const brl = n => (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const esc = v => String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+    // Categorias fixas da lista de presentes
+    const CATEGORIES = ['Casa Indispensáveis', 'Eletrodomésticos', 'Mesa e Cozinha', 'Cama e Banho', 'Shopping Extra'];
+
+    let data = null;          // conteúdo completo do site
+    let editingId = null;     // id do produto aberto no modal (null = novo)
+    let pendingImg = '';      // foto escolhida no modal
+    let confirmAction = null;
+
+    // ---------- utilitários ----------
+    function deepMerge(target, source) {
+      for (const key of Object.keys(source)) {
+        const s = source[key], t = target[key];
+        if (s && typeof s === 'object' && !Array.isArray(s) && t && typeof t === 'object' && !Array.isArray(t)) deepMerge(t, s);
+        else if (s !== undefined) target[key] = s;
+      }
+      return target;
+    }
+
+    function parsePrice(raw) {
+      let s = String(raw || '').replace(/R\$|\s/g, '');
+      if (!s) return NaN;
+      if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+      else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
+      const n = Number(s);
+      return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
+    }
+
+    function priceToInput(n) {
+      return (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    let toastTimer;
+    function toast(msg, isError = false) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.toggle('err', isError);
+      t.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => (t.hidden = true), isError ? 6000 : 2600);
+    }
+
+    async function api(url, options = {}) {
+      const resp = await fetch(url, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        ...options,
+        headers: options.body ? { 'Content-Type': 'application/json' } : undefined
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (resp.status === 401 && !url.endsWith('/login')) {
+        showLogin('Sua sessão expirou. Entre novamente.');
+        throw new Error('Sessão expirada');
+      }
+      if (!resp.ok || json.ok === false) {
+        const err = new Error(json.error || `Erro ${resp.status}`);
+        err.status = resp.status;
+        throw err;
+      }
+      return json;
+    }
+
+    const items = () => data.giftsSection.items;
+
+    // ---------- login ----------
+    function showLogin(message = '') {
+      $('app-view').hidden = true;
+      $('login-view').hidden = false;
+      $('login-error').textContent = message;
+      setTimeout(() => $('login-password').focus(), 50);
+    }
+
+    $('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('login-btn');
+      btn.disabled = true;
+      $('login-error').textContent = '';
+      try {
+        await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: $('login-password').value }) });
+        $('login-password').value = '';
+        await loadData();
+      } catch (err) {
+        $('login-error').textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('logout-btn').addEventListener('click', async () => {
+      try { await api('/api/admin/logout', { method: 'POST', body: '{}' }); } catch (e) {}
+      data = null;
+      showLogin('Você saiu do painel.');
+    });
+
+    // ---------- carregar e salvar ----------
+    async function loadData() {
+      const server = await api('/api/data');
+      const base = JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA || {}));
+      data = server.empty ? base : deepMerge(base, server);
+      delete data.empty;
+      delete data.rsvpSubmissions;
+      if (server.empty) delete data._rev;
+      if (!data.giftsSection) data.giftsSection = {};
+      if (!Array.isArray(data.giftsSection.items)) data.giftsSection.items = [];
+      $('login-view').hidden = true;
+      $('app-view').hidden = false;
+      fillSettings();
+      renderAll();
+      loadRsvps(true);
+    }
+
+    async function save(successMsg) {
+      const { rsvpSubmissions, ...payload } = data;
+      try {
+        const res = await api('/api/save', { method: 'POST', body: JSON.stringify(payload) });
+        data._rev = res.rev;
+        toast(successMsg || 'Salvo! O site já está atualizado.');
+        return true;
+      } catch (err) {
+        if (err.status === 409) {
+          toast('O site foi alterado em outra janela. Recarregando a versão mais recente…', true);
+          setTimeout(() => loadData().catch(() => {}), 1200);
+        } else if (err.message !== 'Sessão expirada') {
+          toast(`Não foi possível salvar: ${err.message}`, true);
+        }
+        return false;
+      }
+    }
+
+    // ---------- lista ----------
+    function categories() {
+      const counts = {};
+      items().forEach(i => {
+        const c = (i.category || 'Outros').trim();
+        counts[c] = (counts[c] || 0) + 1;
+      });
+      return counts;
+    }
+
+    function renderFilters() {
+      const counts = categories();
+      const sel = $('filter-cat');
+      const current = sel.value || 'ALL';
+      const names = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      sel.innerHTML = `<option value="ALL">Todas as categorias (${items().length})</option>` +
+        names.map(c => `<option value="${esc(c)}">${esc(c)} (${counts[c]})</option>`).join('');
+      sel.value = names.includes(current) ? current : 'ALL';
+    }
+
+    function renderStats() {
+      const list = items();
+      const total = list.reduce((s, i) => s + (Number(i.price) || 0), 0);
+      const cats = Object.keys(categories()).length;
+      $('stats').innerHTML =
+        `<span><strong>${list.length}</strong> produto${list.length === 1 ? '' : 's'}</span>` +
+        `<span><strong>${cats}</strong> categoria${cats === 1 ? '' : 's'}</span>` +
+        `<span>Soma da lista: <strong>${brl(total)}</strong></span>`;
+    }
+
+    function renderList() {
+      const q = $('search').value.trim().toLowerCase();
+      const cat = $('filter-cat').value;
+      const sort = $('sort').value;
+      let list = items().map((item, index) => ({ item, index }));
+      if (cat && cat !== 'ALL') list = list.filter(({ item }) => (item.category || 'Outros').trim() === cat);
+      if (q) list = list.filter(({ item }) =>
+        (item.title || '').toLowerCase().includes(q) || (item.category || '').toLowerCase().includes(q));
+      if (sort === 'price-asc') list.sort((a, b) => a.item.price - b.item.price);
+      else if (sort === 'price-desc') list.sort((a, b) => b.item.price - a.item.price);
+      else if (sort === 'recent') list.sort((a, b) => (Number(b.item.id) || 0) - (Number(a.item.id) || 0));
+      else list.sort((a, b) => (a.item.title || '').localeCompare(b.item.title || '', 'pt-BR'));
+
+      if (!items().length) {
+        $('list').innerHTML = `<div class="empty-state">Nenhum produto ainda. Clique em <strong>+ Novo produto</strong> para começar.</div>`;
+        return;
+      }
+      if (!list.length) {
+        $('list').innerHTML = `<div class="empty-state">Nenhum produto encontrado com esse filtro.</div>`;
+        return;
+      }
+      $('list').innerHTML = list.map(({ item }) => `
+        <article class="row">
+          <div class="thumb ${item.img ? '' : 'empty'}">
+            ${item.img ? `<img src="${esc(item.img)}" alt="" loading="lazy" />` : 'Sem foto'}
+          </div>
+          <div>
+            <div class="cat">${esc(item.category || 'Outros')}</div>
+            <div class="name">${esc(item.title || 'Sem nome')}</div>
+          </div>
+          <div class="price">${brl(item.price)}<small>6x de ${brl((Number(item.price) || 0) / 6)}</small></div>
+          <div class="actions">
+            <button type="button" class="icon-btn" data-edit="${esc(item.id)}">Editar</button>
+            <button type="button" class="icon-btn" data-dup="${esc(item.id)}">Duplicar</button>
+            <button type="button" class="icon-btn del" data-del="${esc(item.id)}" aria-label="Excluir ${esc(item.title)}">Excluir</button>
+          </div>
+        </article>`).join('');
+    }
+
+    function renderAll() {
+      renderFilters();
+      renderStats();
+      renderList();
+    }
+
+    $('search').addEventListener('input', renderList);
+    $('filter-cat').addEventListener('change', renderList);
+    $('sort').addEventListener('change', renderList);
+
+    const findIndex = id => items().findIndex(i => String(i.id) === String(id));
+    function newId() {
+      const max = items().reduce((m, i) => Math.max(m, Number(i.id) || 0), 0);
+      return Math.max(Date.now(), max + 1);
+    }
+
+    $('list').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.edit) openEditor(btn.dataset.edit);
+      else if (btn.dataset.dup) duplicate(btn.dataset.dup);
+      else if (btn.dataset.del) askDelete(btn.dataset.del);
+    });
+
+    async function duplicate(id) {
+      const idx = findIndex(id);
+      if (idx < 0) return;
+      const copy = { ...items()[idx], id: newId(), title: `${items()[idx].title} (cópia)` };
+      items().splice(idx + 1, 0, copy);
+      renderAll();
+      if (await save('Produto duplicado.')) openEditor(copy.id);
+    }
+
+    function askDelete(id) {
+      const idx = findIndex(id);
+      if (idx < 0) return;
+      $('confirm-text').textContent = `“${items()[idx].title}” será removido da lista de presentes do site.`;
+      confirmAction = async () => {
+        const i = findIndex(id);
+        if (i < 0) return;
+        const removed = items().splice(i, 1)[0];
+        renderAll();
+        if (!(await save('Produto excluído.'))) {
+          items().splice(i, 0, removed);
+          renderAll();
+        }
+      };
+      $('confirm-dialog').showModal();
+    }
+
+    $('confirm-no').addEventListener('click', () => $('confirm-dialog').close());
+    $('confirm-yes').addEventListener('click', async () => {
+      $('confirm-dialog').close();
+      if (confirmAction) await confirmAction();
+      confirmAction = null;
+    });
+
+    // ---------- editor ----------
+    function setPreview(url) {
+      pendingImg = url || '';
+      const box = $('p-preview');
+      if (!pendingImg) {
+        box.textContent = 'Sem foto';
+        return;
+      }
+      box.innerHTML = '';
+      const img = document.createElement('img');
+      img.alt = 'Prévia da foto';
+      img.src = pendingImg;
+      img.onerror = () => { box.textContent = 'Não foi possível carregar essa imagem'; };
+      box.appendChild(img);
+    }
+
+    function openEditor(id) {
+      const idx = id == null ? -1 : findIndex(id);
+      const item = idx >= 0 ? items()[idx] : null;
+      editingId = item ? item.id : null;
+      $('product-dialog-title').textContent = item ? 'Editar produto' : 'Novo produto';
+      $('p-title').value = item ? item.title || '' : '';
+      const current = item ? (item.category || '').trim() : '';
+      const options = current && !CATEGORIES.includes(current) ? [...CATEGORIES, current] : CATEGORIES;
+      $('p-category').innerHTML = options.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      const filterCat = $('filter-cat').value;
+      $('p-category').value = current || (CATEGORIES.includes(filterCat) ? filterCat : CATEGORIES[0]);
+      $('p-price').value = item ? priceToInput(item.price) : '';
+      $('p-img').value = item && item.img && !item.img.startsWith('/uploads/') ? item.img : '';
+      $('p-delete').hidden = !item;
+      $('p-error').textContent = '';
+      updatePriceHint();
+      setPreview(item ? item.img : '');
+      $('product-dialog').showModal();
+      $('p-title').focus();
+    }
+
+    function updatePriceHint() {
+      const n = parsePrice($('p-price').value);
+      $('p-price-hint').textContent = Number.isFinite(n) ? `${brl(n)} · 6x de ${brl(n / 6)}` : '';
+    }
+    $('p-price').addEventListener('input', updatePriceHint);
+
+    $('add-btn').addEventListener('click', () => openEditor(null));
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $('product-dialog').close()));
+    $('p-delete').addEventListener('click', () => {
+      const id = editingId;
+      $('product-dialog').close();
+      askDelete(id);
+    });
+
+    $('p-img').addEventListener('change', () => {
+      const v = $('p-img').value.trim();
+      if (v) setPreview(v);
+    });
+
+    $('product-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const title = $('p-title').value.trim();
+      const category = $('p-category').value.trim();
+      const price = parsePrice($('p-price').value);
+      const urlField = $('p-img').value.trim();
+      if (urlField && pendingImg !== urlField) setPreview(urlField);
+      const img = pendingImg;
+
+      if (!title) return ($('p-error').textContent = 'Informe o nome do produto.');
+      if (!category) return ($('p-error').textContent = 'Informe a categoria.');
+      if (!Number.isFinite(price)) return ($('p-error').textContent = 'Valor inválido. Exemplo: 1.250,00');
+      if (img && !/^(https?:\/\/|\/uploads\/)/i.test(img)) return ($('p-error').textContent = 'O link da foto deve começar com https://');
+
+      const btn = $('p-save');
+      btn.disabled = true;
+      const before = JSON.stringify(items());
+      if (editingId == null) {
+        items().unshift({ id: newId(), title, price, category, img });
+      } else {
+        const idx = findIndex(editingId);
+        if (idx >= 0) Object.assign(items()[idx], { title, price, category, img });
+      }
+      const ok = await save(editingId == null ? 'Produto adicionado ao site.' : 'Produto atualizado no site.');
+      btn.disabled = false;
+      if (ok) {
+        $('product-dialog').close();
+        renderAll();
+      } else {
+        data.giftsSection.items = JSON.parse(before);
+      }
+    });
+
+    // ---------- upload de foto ----------
+    function readAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('Não foi possível ler o arquivo'));
+        r.readAsDataURL(file);
+      });
+    }
+
+    // Reduz fotos grandes para no máximo 1200px (carrega mais rápido no site)
+    async function prepareImage(file) {
+      const original = await readAsDataUrl(file);
+      if (file.type === 'image/gif') return original;
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error('Arquivo de imagem inválido'));
+        i.src = original;
+      });
+      const max = 1200;
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      if (scale === 1 && file.size < 900 * 1024) return original;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.86);
+    }
+
+    async function uploadFile(file) {
+      if (!file) return;
+      if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
+        $('p-error').textContent = 'Use uma imagem JPG, PNG, WEBP ou GIF.';
+        return;
+      }
+      $('p-error').textContent = '';
+      $('p-preview').textContent = 'Enviando…';
+      $('p-save').disabled = true;
+      try {
+        const dataUrl = await prepareImage(file);
+        const res = await api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ data: dataUrl }) });
+        $('p-img').value = '';
+        setPreview(res.url);
+      } catch (err) {
+        setPreview(pendingImg);
+        $('p-error').textContent = `Falha no envio da foto: ${err.message}`;
+      } finally {
+        $('p-save').disabled = false;
+        $('p-file').value = '';
+      }
+    }
+
+    const drop = $('p-drop');
+    drop.addEventListener('click', () => $('p-file').click());
+    drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('p-file').click(); } });
+    $('p-file').addEventListener('change', e => uploadFile(e.target.files[0]));
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e => uploadFile(e.dataTransfer.files[0]));
+
+    // ---------- abas ----------
+    document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+      $('view-products').hidden = tab.dataset.view !== 'products';
+      $('view-settings').hidden = tab.dataset.view !== 'settings';
+      $('view-photos').hidden = tab.dataset.view !== 'photos';
+      $('view-rsvp').hidden = tab.dataset.view !== 'rsvp';
+      if (tab.dataset.view === 'rsvp') loadRsvps();
+    }));
+
+
+
+    // ---------- confirmações de presença ----------
+    let rsvps = [];
+    let rsvpTimer = null;
+    const nf = n => Number(n || 0).toLocaleString('pt-BR');
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    const isYes = r => r.attendance === 'Sim';
+    const people = r => Math.max(1, Number(r.count) || 1);
+
+    function rsvpDate(r) {
+      if (r.createdAtIso) return new Date(r.createdAtIso);
+      const id = Number(r.id) || 0;
+      if (id > 1e14) return new Date(Math.floor(id / 1000));
+      if (id > 1e11) return new Date(id);
+      const m = /^(\d{2})\/(\d{2})\/(\d{4}),?\s*(\d{2}):(\d{2})/.exec(r.createdAt || '');
+      return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]) : null;
+    }
+    const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    async function loadRsvps(silent) {
+      try {
+        const res = await api('/api/admin/rsvps');
+        rsvps = Array.isArray(res.rsvps) ? res.rsvps : [];
+        $('rsvp-updated').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · atualiza sozinho a cada minuto`;
+        renderRsvps();
+      } catch (err) {
+        if (!silent && err.message !== 'Sessão expirada') toast(`Não foi possível carregar as confirmações: ${err.message}`, true);
+      }
+      clearTimeout(rsvpTimer);
+      rsvpTimer = setTimeout(() => { if (!$('view-rsvp').hidden && !$('app-view').hidden) loadRsvps(true); }, 60000);
+    }
+
+    function renderRsvps() {
+      const yes = rsvps.filter(isYes);
+      const no = rsvps.filter(r => !isYes(r));
+      const peopleYes = yes.reduce((s, r) => s + people(r), 0);
+      const peopleNo = no.reduce((s, r) => s + people(r), 0);
+      const msgs = rsvps.filter(r => (r.message || '').trim()).length;
+      $('rsvp-tab-count').textContent = rsvps.length ? `(${rsvps.length})` : '';
+
+      $('rsvp-kpis').innerHTML = `
+        <div class="kpi hero"><div class="k-label">Pessoas confirmadas</div><div class="k-value">${nf(peopleYes)}</div><div class="k-sub">somando acompanhantes de quem disse que vai</div></div>
+        <div class="kpi"><div class="k-label">Respostas</div><div class="k-value">${nf(rsvps.length)}</div></div>
+        <div class="kpi"><div class="k-label">Vão</div><div class="k-value">${nf(yes.length)}</div><div class="k-sub">${pct(yes.length, rsvps.length)}% das respostas</div></div>
+        <div class="kpi"><div class="k-label">Não vão</div><div class="k-value">${nf(no.length)}</div><div class="k-sub">${nf(peopleNo)} pessoa${peopleNo === 1 ? '' : 's'} a menos</div></div>
+        <div class="kpi"><div class="k-label">Recados</div><div class="k-value">${nf(msgs)}</div></div>`;
+
+      if (!rsvps.length) {
+        $('rsvp-split').innerHTML = '<div class="empty-state">Ainda não chegou nenhuma resposta.</div>';
+      } else {
+        const py = pct(yes.length, rsvps.length);
+        $('rsvp-split').innerHTML = `
+          <div class="legend"><span><i class="sw" style="background:var(--yes)"></i>Vão</span><span><i class="sw" style="background:var(--no)"></i>Não vão</span></div>
+          <div class="split" role="img" aria-label="${yes.length} respostas vão, ${no.length} não vão">
+            ${yes.length ? `<div style="flex:${yes.length};background:var(--yes)"></div>` : ''}
+            ${no.length ? `<div style="flex:${no.length};background:var(--no)"></div>` : ''}
+          </div>
+          <div class="split-labels">
+            <span>Vão: <strong>${nf(yes.length)}</strong> (${py}%)</span>
+            <span>Não vão: <strong>${nf(no.length)}</strong> (${100 - py}%)</span>
+          </div>
+          <div class="people-note">Média de <strong>${(peopleYes / Math.max(1, yes.length)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</strong> pessoa(s) por confirmação positiva.</div>`;
+      }
+      renderDays();
+      renderRsvpList();
+    }
+
+    function renderDays() {
+      const dated = rsvps.map(r => ({ r, d: rsvpDate(r) })).filter(x => x.d && !isNaN(x.d));
+      if (!dated.length) {
+        $('rsvp-days').innerHTML = '<div class="empty-state">O gráfico aparece quando chegarem as primeiras respostas.</div>';
+        $('days-sub').textContent = 'Últimos 30 dias';
+        return;
+      }
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const first = new Date(Math.min(...dated.map(x => x.d.getTime()))); first.setHours(0, 0, 0, 0);
+      const start = new Date(Math.max(first.getTime(), today.getTime() - 29 * 86400000));
+      const nDays = Math.round((today - start) / 86400000) + 1;
+      const days = [];
+      for (let i = 0; i < Math.max(nDays, 7); i++) {
+        const d = new Date(start.getTime() + (i - Math.max(0, 7 - nDays)) * 86400000);
+        days.push({ key: dayKey(d), d, yes: 0, no: 0 });
+      }
+      const byKey = Object.fromEntries(days.map(x => [x.key, x]));
+      dated.forEach(({ r, d }) => { const b = byKey[dayKey(d)]; if (b) b[isYes(r) ? 'yes' : 'no'] += 1; });
+      const max = Math.max(1, ...days.map(x => x.yes + x.no));
+      const peak = days.reduce((a, b) => (b.yes + b.no > a.yes + a.no ? b : a), days[0]);
+      const fmt = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      $('days-sub').textContent = days.length > 7 ? `De ${fmt(days[0].d)} a ${fmt(days[days.length - 1].d)}` : 'Última semana';
+      $('rsvp-days').innerHTML = `
+        <div class="days-plot" role="img" aria-label="Respostas por dia">
+          ${days.map((x, i) => {
+            const tot = x.yes + x.no;
+            const h = (tot / max) * 100;
+            return `<div class="day" data-i="${i}" tabindex="0" aria-label="${fmt(x.d)}: ${x.yes} vão, ${x.no} não vão">
+              ${x === peak && tot ? `<span class="val" style="bottom:calc(${h}% + 4px)">${tot}</span>` : ''}
+              <div class="col" style="height:${h}%">
+                ${x.yes ? `<div class="seg" style="flex:${x.yes};background:var(--yes)"></div>` : ''}
+                ${x.no ? `<div class="seg" style="flex:${x.no};background:var(--no)"></div>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="days-axis"><span>${fmt(days[0].d)}</span><span>Hoje</span></div>`;
+      const tip = $('days-tip');
+      const plot = $('rsvp-days').querySelector('.days-plot');
+      const show = el => {
+        const x = days[Number(el.dataset.i)];
+        tip.innerHTML = `<b>${x.d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' })}</b>Vão: ${x.yes} · Não vão: ${x.no}`;
+        tip.hidden = false;
+        const box = $('rsvp-days').closest('.card').getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const left = Math.min(Math.max(8, r.left - box.left + r.width / 2 - tip.offsetWidth / 2), box.width - tip.offsetWidth - 8);
+        tip.style.left = `${left}px`;
+        tip.style.top = `${plot.getBoundingClientRect().top - box.top - 10}px`;
+      };
+      plot.querySelectorAll('.day').forEach(el => {
+        el.addEventListener('mouseenter', () => show(el));
+        el.addEventListener('focus', () => show(el));
+        el.addEventListener('mouseleave', () => (tip.hidden = true));
+        el.addEventListener('blur', () => (tip.hidden = true));
+      });
+    }
+
+    function filteredRsvps() {
+      const q = $('rsvp-search').value.trim().toLowerCase();
+      const f = $('rsvp-filter').value;
+      return rsvps
+        .filter(r => f === 'all' || (f === 'yes' && isYes(r)) || (f === 'no' && !isYes(r)) || (f === 'msg' && (r.message || '').trim()))
+        .filter(r => !q || (r.name || '').toLowerCase().includes(q) || (r.message || '').toLowerCase().includes(q))
+        .sort((a, b) => (rsvpDate(b) || 0) - (rsvpDate(a) || 0));
+    }
+
+    function renderRsvpList() {
+      const list = filteredRsvps();
+      if (!rsvps.length) {
+        $('rsvp-list').innerHTML = '<div class="empty-state">Quando os convidados responderem no site, os nomes aparecem aqui.</div>';
+        return;
+      }
+      if (!list.length) {
+        $('rsvp-list').innerHTML = '<div class="empty-state">Nenhuma resposta com esse filtro.</div>';
+        return;
+      }
+      const when = r => { const d = rsvpDate(r); return d && !isNaN(d) ? d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : esc(r.createdAt || ''); };
+      $('rsvp-list').innerHTML = `
+        <table class="rsvp">
+          <thead><tr><th>Nome</th><th class="num">Pessoas</th><th>Resposta</th><th>Recado</th><th>Recebido em</th><th></th></tr></thead>
+          <tbody>
+            ${list.map(r => `<tr>
+              <td class="c-name">${esc(r.name)}</td>
+              <td class="num c-num">${isYes(r) ? people(r) : '–'}</td>
+              <td class="c-ans">${isYes(r) ? '<span class="badge yes">✓ Vai</span>' : '<span class="badge no">✕ Não vai</span>'}</td>
+              <td class="c-msg"><div class="msg">${r.message ? `“${esc(r.message)}”` : ''}</div></td>
+              <td class="c-when"><span class="when">${when(r)}</span></td>
+              <td class="c-del"><button type="button" class="icon-btn del" data-rsvp-del="${esc(r.id)}" aria-label="Excluir resposta de ${esc(r.name)}">Excluir</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    $('rsvp-search').addEventListener('input', renderRsvpList);
+    $('rsvp-filter').addEventListener('change', renderRsvpList);
+    $('rsvp-refresh').addEventListener('click', () => loadRsvps());
+
+    $('rsvp-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-rsvp-del]');
+      if (!btn) return;
+      const r = rsvps.find(x => String(x.id) === btn.dataset.rsvpDel);
+      if (!r) return;
+      $('confirm-title').textContent = 'Excluir resposta?';
+      $('confirm-text').textContent = `A resposta de “${r.name}” será apagada e sai da contagem.`;
+      $('confirm-yes').textContent = 'Excluir';
+      confirmAction = async () => {
+        try {
+          await api('/api/admin/rsvp/delete', { method: 'POST', body: JSON.stringify({ id: r.id }) });
+          rsvps = rsvps.filter(x => x !== r);
+          renderRsvps();
+          toast('Resposta excluída.');
+        } catch (err) {
+          if (err.message !== 'Sessão expirada') toast(`Não foi possível excluir: ${err.message}`, true);
+        }
+      };
+      $('confirm-dialog').showModal();
+    });
+
+    $('rsvp-csv').addEventListener('click', () => {
+      const cell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+      const rows = [['Nome', 'Resposta', 'Pessoas', 'Recado', 'Recebido em']].concat(
+        filteredRsvps().map(r => {
+          const d = rsvpDate(r);
+          return [r.name, isYes(r) ? 'Vai' : 'Não vai', isYes(r) ? people(r) : 0, r.message || '', d && !isNaN(d) ? d.toLocaleString('pt-BR') : r.createdAt || ''];
+        })
+      );
+      const csv = '﻿' + rows.map(row => row.map(cell).join(';')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `confirmacoes-casamento-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    // ---------- fotos ----------
+    // Fotos do casal já publicadas no Casar.com (usadas se a leitura da página falhar)
+    const KNOWN_CASAR_PHOTOS = [
+      '6UkXj_1794754673', 'RzZ2s_1794754704', 'A1CQr_1794757322', 'e2Wdq_1794757331',
+      'v1XhF_1794757347', 'Z4cIu_1794757511', '0tFSQ_1794757638', 'r9eBj_1794757684'
+    ].map(n => `https://cdn-assets-legacy.casar.com/dados/sitenoivos/wed1567024/paginas/${n}.jpg`);
+
+    const isExternal = u => typeof u === 'string' && /^https:\/\//i.test(u);
+    const storyPhotos = () => {
+      if (!data.story) data.story = {};
+      if (!Array.isArray(data.story.photos)) data.story.photos = [];
+      return data.story.photos;
+    };
+
+    function renderPhotos() {
+      const photos = storyPhotos();
+      if (!photos.length) {
+        $('photo-grid').innerHTML = '<div class="empty-state" style="grid-column:1/-1">Nenhuma foto do casal ainda.</div>';
+        return;
+      }
+      $('photo-grid').innerHTML = photos.map((ph, i) => {
+        const src = ph.url || ph.fallback || '';
+        const local = src.startsWith('/uploads/') || src.startsWith('data:');
+        return `<div class="photo-card">
+          <div class="pic">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('Imagem indisponível'))" />` : 'Sem foto'}</div>
+          <div class="meta">
+            <span class="tag ${local ? 'local' : ''}">${local ? '✓ No servidor' : 'Externa'}</span>
+            <button type="button" class="icon-btn del" data-photo-del="${i}" aria-label="Remover foto ${i + 1}">Remover</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    $('photo-grid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-photo-del]');
+      if (!btn) return;
+      const i = Number(btn.dataset.photoDel);
+      $('confirm-title').textContent = 'Remover foto?';
+      $('confirm-text').textContent = 'A foto sai da seção “Nossa história” do site.';
+      $('confirm-yes').textContent = 'Remover';
+      confirmAction = async () => {
+        const removed = storyPhotos().splice(i, 1);
+        renderPhotos();
+        if (!(await save('Foto removida.'))) { storyPhotos().splice(i, 0, ...removed); renderPhotos(); }
+      };
+      $('confirm-dialog').showModal();
+    });
+
+    function importProgress(done, total, text) {
+      $('import-status').hidden = false;
+      $('import-bar').style.width = total ? `${Math.round((done / total) * 100)}%` : '0';
+      $('import-text').textContent = text;
+    }
+
+    $('import-btn').addEventListener('click', async () => {
+      const btn = $('import-btn');
+      const pageUrl = $('import-url').value.trim();
+      btn.disabled = true;
+      try {
+        // 1. Descobre as fotos do casal no Casar.com
+        importProgress(0, 1, 'Lendo o seu site no Casar.com…');
+        let found = [];
+        let scanNote = '';
+        if (pageUrl) {
+          try {
+            found = (await api('/api/admin/scan-casar', { method: 'POST', body: JSON.stringify({ url: pageUrl }) })).photos || [];
+          } catch (err) {
+            if (err.message === 'Sessão expirada') throw err;
+            scanNote = `Não consegui ler a página (${err.message}); usei a lista de fotos já conhecida.`;
+          }
+        }
+        const casarPhotos = [...new Set([...found, ...KNOWN_CASAR_PHOTOS])];
+
+        // 2. Junta todos os links externos de imagem do site
+        const hero = data.hero || (data.hero = {});
+        const items = data.giftsSection.items;
+        const urls = new Set(casarPhotos);
+        [hero.photoUrl, hero.photoFallback].forEach(u => isExternal(u) && urls.add(u));
+        storyPhotos().forEach(ph => [ph.url, ph.fallback].forEach(u => isExternal(u) && urls.add(u)));
+        items.forEach(it => isExternal(it.img) && urls.add(it.img));
+        const list = [...urls];
+
+        // 3. Baixa para o servidor (4 de cada vez)
+        const map = {};
+        const failed = [];
+        let done = 0;
+        const queue = [...list];
+        const worker = async () => {
+          while (queue.length) {
+            const u = queue.shift();
+            try {
+              map[u] = (await api('/api/admin/import-image', { method: 'POST', body: JSON.stringify({ url: u }) })).url;
+            } catch (err) {
+              if (err.message === 'Sessão expirada') { queue.length = 0; throw err; }
+              failed.push(u);
+            }
+            done += 1;
+            importProgress(done, list.length, `Baixando imagens… ${done} de ${list.length}`);
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+
+        // 4. Troca os links pelos arquivos locais
+        const before = JSON.stringify(data);
+        const swap = u => (u && map[u]) || u;
+        const present = new Set();
+        storyPhotos().forEach(ph => { present.add(ph.url); present.add(ph.fallback); });
+        hero.photoUrl = swap(hero.photoUrl);
+        hero.photoFallback = swap(hero.photoFallback);
+        storyPhotos().forEach(ph => {
+          ph.url = swap(ph.url);
+          ph.fallback = swap(ph.fallback);
+          // Link externo que não baixou (ex.: Canva expirado): usa a cópia local
+          if (isExternal(ph.url) && failed.includes(ph.url) && /^\/uploads\//.test(ph.fallback || '')) ph.url = ph.fallback;
+        });
+        if (isExternal(hero.photoUrl) && failed.includes(hero.photoUrl) && /^\/uploads\//.test(hero.photoFallback || '')) hero.photoUrl = hero.photoFallback;
+        items.forEach(it => { it.img = swap(it.img); });
+        let added = 0;
+        casarPhotos.forEach((u, i) => {
+          if (present.has(u) || !map[u]) return;
+          storyPhotos().push({ id: `photo-casar-${Date.now()}-${i}`, url: map[u], fallback: map[u], caption: '', arch: true, posX: 50, posY: 35, zoom: 100 });
+          present.add(u);
+          added += 1;
+        });
+
+        const ok = await save('Fotos importadas e salvas no site.');
+        if (!ok) { data = JSON.parse(before); }
+        renderAll();
+        renderPhotos();
+        const imported = list.length - failed.length;
+        const lines = [
+          ok ? `Pronto! ${imported} de ${list.length} imagens agora estão no seu servidor.` : 'As imagens foram baixadas, mas não foi possível salvar o site.',
+          `${casarPhotos.filter(u => map[u]).length} fotos do casal encontradas no Casar.com${added ? `, ${added} adicionadas à galeria` : ''}.`
+        ];
+        if (failed.length) lines.push(`${failed.length} não puderam ser baixadas e continuam com o link original.`);
+        if (scanNote) lines.push(scanNote);
+        importProgress(list.length, list.length, lines.join('\n'));
+      } catch (err) {
+        if (err.message !== 'Sessão expirada') importProgress(0, 1, `Falha na importação: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ---------- pagamento ----------
+    const PIX_PLACEHOLDER = 'Informe sua chave PIX no Modo Edição';
+    function fillSettings() {
+      const g = data.giftsSection;
+      $('pix-key').value = g.pixKey && g.pixKey !== PIX_PLACEHOLDER ? g.pixKey : '';
+      $('pix-holder').value = g.pixHolder || '';
+      $('casar-url').value = g.casarUrl || '';
+      $('import-url').value = g.casarUrl || 'https://noivos.casar.com/beatrizoliveira-e-abelcosta';
+      renderPhotos();
+    }
+
+    $('pay-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const url = $('casar-url').value.trim();
+      if (url && !/^https:\/\//i.test(url)) return toast('O link do Casar.com deve começar com https://', true);
+      const g = data.giftsSection;
+      const before = { pixKey: g.pixKey, pixHolder: g.pixHolder, casarUrl: g.casarUrl };
+      g.pixKey = $('pix-key').value.trim() || PIX_PLACEHOLDER;
+      g.pixHolder = $('pix-holder').value.trim();
+      g.casarUrl = url;
+      if (!(await save('Dados de pagamento salvos.'))) Object.assign(g, before);
+    });
+
+    // ---------- backup ----------
+    $('backup-btn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-site-casamento-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    $('restore-btn').addEventListener('click', () => $('restore-input').click());
+    $('restore-input').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || typeof parsed !== 'object' || !parsed.giftsSection) throw new Error('Esse arquivo não parece um backup do site.');
+        $('confirm-title').textContent = 'Restaurar backup?';
+        $('confirm-text').textContent = 'Todo o conteúdo atual do site será substituído pelo conteúdo do backup. As confirmações de presença não são afetadas.';
+        $('confirm-yes').textContent = 'Restaurar';
+        confirmAction = async () => {
+          const before = data;
+          const rev = data._rev;
+          data = deepMerge(JSON.parse(JSON.stringify(window.DEFAULT_SITE_DATA || {})), parsed);
+          if (rev === undefined) delete data._rev; else data._rev = rev;
+          if (!Array.isArray(data.giftsSection.items)) data.giftsSection.items = [];
+          if (await save('Backup restaurado.')) { fillSettings(); renderAll(); }
+          else data = before;
+          $('confirm-title').textContent = 'Excluir produto?';
+          $('confirm-yes').textContent = 'Excluir';
+        };
+        $('confirm-dialog').showModal();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+
+    $('confirm-dialog').addEventListener('close', () => {
+      setTimeout(() => {
+        $('confirm-title').textContent = 'Excluir produto?';
+        $('confirm-yes').textContent = 'Excluir';
+      }, 0);
+    });
+
+    // ---------- início ----------
+    (async () => {
+      try {
+        const me = await api('/api/admin/me');
+        if (me.admin) await loadData();
+        else showLogin();
+      } catch (err) {
+        showLogin(err.message === 'Sessão expirada' ? '' : 'Não foi possível falar com o servidor. Ele está rodando?');
+      }
+    })();
+  }
+  </script>
+</body>
+</html>

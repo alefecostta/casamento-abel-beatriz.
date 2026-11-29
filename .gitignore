@@ -1,4 +1,12 @@
-node_modules/
-rsvps.json
+# Dados do site (ficam só no servidor, nunca no GitHub)
+admin-senha.txt
 saved-data.json
+rsvps.json
+uploads/
+*.tmp
+.env
+
+# Sistema
+node_modules/
 .DS_Store
+Thumbs.db
