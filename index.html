@@ -568,16 +568,27 @@
 
           <div class="bg-[#fffdfb] border border-[#e8d9d1] rounded-[4px] p-6 sm:p-10 shadow-sm">
             <form id="rsvp-form" onsubmit="handleRsvpSubmit(event)" class="space-y-6">
-              <div class="grid sm:grid-cols-2 gap-6">
-                <div>
-                  <label for="guest-name" data-editable="rsvp.nameLabel" class="block font-medium text-[#453334] mb-2 text-[1.0625rem]">Seu nome</label>
-                  <input id="guest-name" name="guest_name" type="text" maxlength="100" required class="field" placeholder="Digite seu nome completo" />
-                </div>
-                <div>
-                  <label for="guest-count" data-editable="rsvp.countLabel" class="block font-medium text-[#453334] mb-2 text-[1.0625rem]">Número de pessoas</label>
-                  <input id="guest-count" name="guest_count" type="number" min="1" max="20" value="1" required class="field" />
-                </div>
+              <div>
+                <label for="guest-count" data-editable="rsvp.peopleLabel" class="block font-medium text-[#453334] mb-2 text-[1.0625rem]">Quantas pessoas vão responder? (contando com você)</label>
+                <select id="guest-count" name="guest_count" required class="field" onchange="renderGuestNameFields()">
+                  <option value="1">1 pessoa</option>
+                  <option value="2">2 pessoas</option>
+                  <option value="3">3 pessoas</option>
+                  <option value="4">4 pessoas</option>
+                  <option value="5">5 pessoas</option>
+                  <option value="6">6 pessoas</option>
+                  <option value="7">7 pessoas</option>
+                  <option value="8">8 pessoas</option>
+                  <option value="9">9 pessoas</option>
+                  <option value="10">10 pessoas</option>
+                </select>
               </div>
+
+              <fieldset class="border-0 p-0 m-0 min-w-0">
+                <legend class="block font-medium text-[#453334] mb-1 text-[1.0625rem]">Nome de cada pessoa</legend>
+                <p class="text-sm text-[#756264] font-work mb-3">Escreva o nome completo de cada um, para sabermos exatamente quem vem.</p>
+                <div id="guest-names" class="grid sm:grid-cols-2 gap-4"></div>
+              </fieldset>
 
               <div>
                 <label for="attendance" data-editable="rsvp.attendanceLabel" class="block font-medium text-[#453334] mb-2 text-[1.0625rem]">Você poderá comparecer?</label>

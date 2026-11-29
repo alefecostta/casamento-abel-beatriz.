@@ -219,6 +219,7 @@ async function initSite() {
   initMap();
   setupEditableListeners();
   applyAdminVisibility();
+  renderGuestNameFields();
 }
 
 function deepMerge(target, source) {
@@ -1585,21 +1586,57 @@ async function copyPixKey() {
 // ============================================================================
 // RSVP (CONFIRMAÇÃO DE PRESENÇA)
 // ============================================================================
+// Mostra uma caixa de nome para cada pessoa escolhida em "Quantas pessoas"
+function renderGuestNameFields() {
+  const box = document.getElementById('guest-names');
+  const select = document.getElementById('guest-count');
+  if (!box || !select) return;
+  const count = Math.min(10, Math.max(1, parseInt(select.value, 10) || 1));
+  const current = [...box.querySelectorAll('input')].map(i => i.value);
+  box.innerHTML = Array.from({ length: count }, (_, i) => {
+    const id = i === 0 ? 'guest-name' : `guest-name-${i + 1}`;
+    const label = i === 0 ? 'Seu nome completo' : `Nome completo da ${i + 1}ª pessoa`;
+    return `<div class="min-w-0">
+      <label for="${id}" class="block text-sm font-work text-[#594849] mb-1.5">${label}</label>
+      <input id="${id}" type="text" maxlength="100" required autocomplete="${i === 0 ? 'name' : 'off'}" class="field guest-name-input" placeholder="${i === 0 ? 'Digite seu nome completo' : 'Nome e sobrenome'}" value="${escapeHtml(current[i] || '')}" />
+    </div>`;
+  }).join('');
+}
+
+// Nomes de quem vem em uma resposta (respostas antigas só têm o nome principal)
+function rsvpGuests(entry) {
+  if (Array.isArray(entry.guests) && entry.guests.length) return entry.guests;
+  return [entry.name].filter(Boolean);
+}
+
 function handleRsvpSubmit(event) {
   event.preventDefault();
-  const name = document.getElementById('guest-name').value.trim();
-  const count = parseInt(document.getElementById('guest-count').value, 10) || 1;
+  const guests = [...document.querySelectorAll('#guest-names .guest-name-input')]
+    .map(input => input.value.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
   const attendance = document.getElementById('attendance').value;
   const message = document.getElementById('guest-message').value.trim();
+  const expected = parseInt(document.getElementById('guest-count').value, 10) || 1;
+  const feedback = document.getElementById('rsvp-feedback');
 
-  if (!name || !attendance) return;
+  if (guests.length !== expected) {
+    if (feedback) {
+      feedback.textContent = 'Preencha o nome de todas as pessoas.';
+      feedback.classList.remove('hidden');
+    }
+    return;
+  }
+  if (!attendance) return;
+
+  const name = guests[0];
+  const count = guests.length;
 
   if (!Array.isArray(siteData.rsvpSubmissions)) {
     siteData.rsvpSubmissions = [];
   }
 
   if (serverMode) {
-    submitRsvpToServer({ name, count, attendance, message });
+    submitRsvpToServer({ name, count, guests, attendance, message });
     return;
   }
 
@@ -1607,6 +1644,7 @@ function handleRsvpSubmit(event) {
     id: Date.now(),
     name,
     count,
+    guests,
     attendance,
     message,
     createdAt: new Date().toLocaleString('pt-BR')
@@ -1658,6 +1696,8 @@ function showRsvpThanks(name, count, attendance) {
 
   document.getElementById('rsvp-form').reset();
   document.getElementById('guest-count').value = '1';
+  document.getElementById('guest-names').innerHTML = '';
+  renderGuestNameFields();
 }
 
 function updateRsvpBadge() {
@@ -1678,7 +1718,7 @@ function openRsvpAdminModal() {
   } else {
     const totalConfirmed = subs
       .filter(s => s.attendance === 'Sim')
-      .reduce((acc, s) => acc + (Number(s.count) || 1), 0);
+      .reduce((acc, s) => acc + rsvpGuests(s).length, 0);
 
     list.innerHTML = `
       <div class="p-3 rounded bg-[#faf5ef] border border-[#e8d9d1] mb-3 font-medium text-[#78494e]">
@@ -1693,8 +1733,9 @@ function openRsvpAdminModal() {
               ${escapeHtml(s.name)}
               <span class="ml-2 px-2 py-0.5 rounded text-[11px] ${
                 s.attendance === 'Sim' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-              }">${s.attendance === 'Sim' ? `Vai comparecer (${Number(s.count) || 1})` : 'Não poderá ir'}</span>
+              }">${s.attendance === 'Sim' ? `Vai comparecer (${rsvpGuests(s).length})` : 'Não poderá ir'}</span>
             </div>
+            ${rsvpGuests(s).length > 1 ? `<p class="text-[#594849] mt-1 text-xs">Com: ${rsvpGuests(s).slice(1).map(escapeHtml).join(', ')}</p>` : ''}
             ${s.message ? `<p class="text-[#594849] mt-1 italic">"${escapeHtml(s.message)}"</p>` : ''}
             <span class="text-[10px] text-[#756264] block mt-1">${escapeHtml(s.createdAt || '')}</span>
           </div>

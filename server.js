@@ -351,15 +351,21 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 429, { ok: false, error: 'Muitas respostas seguidas. Tente novamente em alguns minutos.' });
     }
     const body = await readJsonBody(req, MAX_SMALL_BYTES);
-    const name = cleanText(body.name, 100);
     const attendance = body.attendance === 'Sim' ? 'Sim' : body.attendance === 'Não' ? 'Não' : '';
-    const count = Math.min(20, Math.max(1, parseInt(body.count, 10) || 1));
     const message = cleanText(body.message, 1000);
-    if (!name || !attendance) return sendJson(res, 400, { ok: false, error: 'Informe nome e resposta.' });
+    // Um nome por pessoa (até 20); respostas antigas mandam só "name" + "count"
+    const guests = (Array.isArray(body.guests) ? body.guests : [body.name])
+      .map(g => cleanText(g, 100).replace(/\s+/g, ' '))
+      .filter(Boolean)
+      .slice(0, 20);
+    const name = guests[0] || '';
+    if (!name || !attendance) return sendJson(res, 400, { ok: false, error: 'Informe o nome de cada pessoa e a resposta.' });
+    const count = Array.isArray(body.guests) ? guests.length : Math.min(20, Math.max(1, parseInt(body.count, 10) || 1));
     const entry = {
       id: Date.now() * 1000 + crypto.randomInt(1000),
       name,
       count,
+      guests,
       attendance,
       message,
       createdAt: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),

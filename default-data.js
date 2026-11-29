@@ -251,6 +251,7 @@ window.DEFAULT_SITE_DATA = {
     intro: "Conte para nós se poderá participar desse dia especial.",
     nameLabel: "Seu nome",
     countLabel: "Número de pessoas",
+    peopleLabel: "Quantas pessoas vão responder? (contando com você)",
     attendanceLabel: "Você poderá comparecer?",
     messageLabel: "Deixe um recado (opcional)",
     buttonText: "Enviar resposta"

@@ -199,6 +199,11 @@
     table.rsvp th.num { text-align: right; }
     table.rsvp .msg { color: var(--muted); font-style: italic; overflow-wrap: anywhere; max-width: 420px; }
     table.rsvp .when { white-space: nowrap; color: var(--muted); font-size: 13px; }
+    .companions { font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .guest-list { columns: 3 220px; column-gap: 28px; margin: 0; padding: 0; list-style: none; counter-reset: g; }
+    .guest-list li { break-inside: avoid; padding: 7px 0; border-bottom: 1px solid #f1e5df; display: flex; gap: 10px; font-size: 15px; }
+    .guest-list li::before { counter-increment: g; content: counter(g); min-width: 2.2em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 2px; }
+    .guest-list small { display: block; color: var(--muted); font-size: 12px; }
     .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; }
     .badge.yes { background: #f7e3e4; color: #8e3a41; }
     .badge.no { background: #e1eef5; color: #17607e; }
@@ -380,11 +385,25 @@
           </div>
         </div>
 
+        <div class="card" style="margin-bottom:16px">
+          <div class="head-row" style="margin-bottom:6px">
+            <div>
+              <h3>Lista de presença</h3>
+              <p class="card-sub" style="margin:0" id="guest-list-sub">Todas as pessoas confirmadas, nome por nome</p>
+            </div>
+            <div class="btn-row" style="margin:0">
+              <button class="btn btn-ghost" type="button" id="guest-copy">Copiar nomes</button>
+              <button class="btn btn-ghost" type="button" id="guest-csv">Exportar nomes (.csv)</button>
+            </div>
+          </div>
+          <div id="guest-list"></div>
+        </div>
+
         <div class="card">
           <h3>Lista de respostas</h3>
           <p class="card-sub">Nome, quantidade de pessoas, resposta e recado de cada convidado</p>
           <div class="rsvp-tools">
-            <input class="field" id="rsvp-search" type="search" placeholder="Buscar por nome ou recado" aria-label="Buscar confirmações" />
+            <input class="field" id="rsvp-search" type="search" placeholder="Buscar por qualquer nome ou recado" aria-label="Buscar confirmações" />
             <select class="field" id="rsvp-filter" aria-label="Filtrar respostas">
               <option value="all">Todas as respostas</option>
               <option value="yes">Só quem vai</option>
@@ -1041,7 +1060,8 @@
     const nf = n => Number(n || 0).toLocaleString('pt-BR');
     const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
     const isYes = r => r.attendance === 'Sim';
-    const people = r => Math.max(1, Number(r.count) || 1);
+    const guestsOf = r => (Array.isArray(r.guests) && r.guests.length ? r.guests : [r.name]).filter(Boolean);
+    const people = r => (Array.isArray(r.guests) && r.guests.length ? r.guests.length : Math.max(1, Number(r.count) || 1));
 
     function rsvpDate(r) {
       if (r.createdAtIso) return new Date(r.createdAtIso);
@@ -1098,6 +1118,7 @@
           <div class="people-note">Média de <strong>${(peopleYes / Math.max(1, yes.length)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</strong> pessoa(s) por confirmação positiva.</div>`;
       }
       renderDays();
+      renderGuestList();
       renderRsvpList();
     }
 
@@ -1163,7 +1184,7 @@
       const f = $('rsvp-filter').value;
       return rsvps
         .filter(r => f === 'all' || (f === 'yes' && isYes(r)) || (f === 'no' && !isYes(r)) || (f === 'msg' && (r.message || '').trim()))
-        .filter(r => !q || (r.name || '').toLowerCase().includes(q) || (r.message || '').toLowerCase().includes(q))
+        .filter(r => !q || guestsOf(r).join(' ').toLowerCase().includes(q) || (r.message || '').toLowerCase().includes(q))
         .sort((a, b) => (rsvpDate(b) || 0) - (rsvpDate(a) || 0));
     }
 
@@ -1183,7 +1204,7 @@
           <thead><tr><th>Nome</th><th class="num">Pessoas</th><th>Resposta</th><th>Recado</th><th>Recebido em</th><th></th></tr></thead>
           <tbody>
             ${list.map(r => `<tr>
-              <td class="c-name">${esc(r.name)}</td>
+              <td class="c-name">${esc(r.name)}${guestsOf(r).length > 1 ? `<div class="companions">Com: ${guestsOf(r).slice(1).map(esc).join(', ')}</div>` : ''}</td>
               <td class="num c-num">${isYes(r) ? people(r) : '–'}</td>
               <td class="c-ans">${isYes(r) ? '<span class="badge yes">✓ Vai</span>' : '<span class="badge no">✕ Não vai</span>'}</td>
               <td class="c-msg"><div class="msg">${r.message ? `“${esc(r.message)}”` : ''}</div></td>
@@ -1193,6 +1214,49 @@
           </tbody>
         </table>`;
     }
+
+
+    function confirmedPeople() {
+      const list = [];
+      rsvps.filter(isYes).forEach(r => {
+        const names = guestsOf(r);
+        const extra = Math.max(0, people(r) - names.length); // respostas antigas: só número
+        names.forEach((n, i) => list.push({ name: n, by: i === 0 ? '' : r.name }));
+        for (let i = 0; i < extra; i++) list.push({ name: `Acompanhante de ${r.name}`, by: r.name, unnamed: true });
+      });
+      return list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    }
+
+    function renderGuestList() {
+      const list = confirmedPeople();
+      const unnamed = list.filter(p => p.unnamed).length;
+      $('guest-list-sub').textContent = list.length
+        ? `${list.length} pessoa${list.length === 1 ? '' : 's'} confirmada${list.length === 1 ? '' : 's'}, em ordem alfabética${unnamed ? ` · ${unnamed} sem nome (respostas antigas)` : ''}`
+        : 'Todas as pessoas confirmadas, nome por nome';
+      $('guest-list').innerHTML = list.length
+        ? `<ol class="guest-list">${list.map(p => `<li><span>${esc(p.name)}${p.by && !p.unnamed ? `<small>veio na resposta de ${esc(p.by)}</small>` : ''}</span></li>`).join('')}</ol>`
+        : '<div class="empty-state">Ninguém confirmou presença ainda.</div>';
+    }
+
+    $('guest-copy').addEventListener('click', async () => {
+      const text = confirmedPeople().map((p, i) => `${i + 1}. ${p.name}`).join('\n');
+      if (!text) return toast('Ainda não há nomes para copiar.', true);
+      try { await navigator.clipboard.writeText(text); toast('Lista de nomes copiada.'); }
+      catch (e) { toast('Não foi possível copiar. Use Exportar nomes.', true); }
+    });
+
+    $('guest-csv').addEventListener('click', () => {
+      const cell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+      const rows = [['Nº', 'Nome', 'Respondido por']].concat(confirmedPeople().map((p, i) => [i + 1, p.name, p.by || p.name]));
+      const csv = '﻿' + rows.map(row => row.map(cell).join(';')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `lista-de-presenca-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
 
     $('rsvp-search').addEventListener('input', renderRsvpList);
     $('rsvp-filter').addEventListener('change', renderRsvpList);
@@ -1221,10 +1285,10 @@
 
     $('rsvp-csv').addEventListener('click', () => {
       const cell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-      const rows = [['Nome', 'Resposta', 'Pessoas', 'Recado', 'Recebido em']].concat(
+      const rows = [['Respondido por', 'Resposta', 'Pessoas', 'Nomes de quem vem', 'Recado', 'Recebido em']].concat(
         filteredRsvps().map(r => {
           const d = rsvpDate(r);
-          return [r.name, isYes(r) ? 'Vai' : 'Não vai', isYes(r) ? people(r) : 0, r.message || '', d && !isNaN(d) ? d.toLocaleString('pt-BR') : r.createdAt || ''];
+          return [r.name, isYes(r) ? 'Vai' : 'Não vai', isYes(r) ? people(r) : 0, guestsOf(r).join(', '), r.message || '', d && !isNaN(d) ? d.toLocaleString('pt-BR') : r.createdAt || ''];
         })
       );
       const csv = '﻿' + rows.map(row => row.map(cell).join(';')).join('\r\n');
