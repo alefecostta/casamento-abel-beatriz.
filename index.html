@@ -669,16 +669,19 @@
         <div id="checkout-options-box" class="hidden mt-5 p-5 rounded bg-[#faf5ef] border border-[#ad6f72] space-y-4">
           <h4 class="text-lg font-semibold text-[var(--rose-dark)]">Escolha como deseja finalizar o presente:</h4>
           <div class="grid sm:grid-cols-2 gap-3 font-work text-xs">
-            <a id="checkout-casar-link" href="https://noivos.casar.com/beatrizoliveira-e-abelcosta" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-4 rounded bg-white border border-[#e8d9d1] hover:border-[#ad6f72] text-center no-underline text-[#453334] shadow-xs transition">
-              <span class="text-2xl mb-1">🌐</span>
-              <strong class="text-sm text-[var(--rose-dark)] mb-1">Pagar pelo Site Casar.com</strong>
-              <span class="text-[#594849]">Cartão de crédito em até 6x ou Boleto na lista oficial</span>
-            </a>
-            <button type="button" onclick="copyPixKey()" class="flex flex-col items-center justify-center p-4 rounded bg-white border border-[#e8d9d1] hover:border-[#ad6f72] text-center text-[#453334] shadow-xs transition">
+            <button type="button" id="checkout-card-btn" onclick="showCardOptions()" aria-expanded="false" class="flex flex-col items-center justify-center p-4 rounded bg-white border border-[#e8d9d1] hover:border-[#ad6f72] text-center text-[#453334] shadow-xs transition">
+              <span class="text-2xl mb-1">💳</span>
+              <strong class="text-sm text-[var(--rose-dark)] mb-1">Presentear no cartão</strong>
+              <span class="text-[#594849]">Cartão de crédito, em até 6x</span>
+            </button>
+            <button type="button" id="checkout-pix-btn" onclick="showPixOptions()" aria-expanded="false" class="flex flex-col items-center justify-center p-4 rounded bg-white border border-[#e8d9d1] hover:border-[#ad6f72] text-center text-[#453334] shadow-xs transition">
               <span class="text-2xl mb-1">💠</span>
               <strong class="text-sm text-[var(--rose-dark)] mb-1">Presentear via PIX</strong>
-              <span id="checkout-pix-display" class="text-[#594849] break-all">Clique para copiar a Chave PIX</span>
+              <span class="text-[#594849]">Copie a chave PIX do casal</span>
             </button>
+          </div>
+          <div id="checkout-card-panel" class="hidden p-4 rounded bg-white border border-[#e8d9d1] font-work text-sm text-[#453334]"></div>
+          <div id="checkout-pix-panel" class="hidden p-4 rounded bg-white border border-[#e8d9d1] font-work text-sm text-[#453334]"></div>
           </div>
         </div>
       </div>

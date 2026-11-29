@@ -1452,34 +1452,126 @@ function renderCartModalContent() {
   `;
 }
 
+const PIX_PLACEHOLDER = 'Informe sua chave PIX no Modo Edição';
+
 function showCheckoutOptions() {
   if (!cart.length) {
     alert('Adicione pelo menos um presente ao carrinho primeiro.');
     return;
   }
   const box = document.getElementById('checkout-options-box');
-  const casarLink = document.getElementById('checkout-casar-link');
-  const pixDisplay = document.getElementById('checkout-pix-display');
-  if (casarLink) {
-    casarLink.href = siteData.giftsSection.casarUrl || 'https://noivos.casar.com/beatrizoliveira-e-abelcosta';
-  }
-  if (pixDisplay) {
-    pixDisplay.textContent =
-      siteData.giftsSection.pixKey && siteData.giftsSection.pixKey !== 'Informe sua chave PIX no Modo Edição'
-        ? `Chave PIX: ${siteData.giftsSection.pixKey} (Clique para copiar)`
-        : 'Clique para copiar a Chave PIX do casal';
-  }
+  document.getElementById('checkout-card-panel')?.classList.add('hidden');
+  document.getElementById('checkout-pix-panel')?.classList.add('hidden');
+  document.getElementById('checkout-card-btn')?.setAttribute('aria-expanded', 'false');
+  document.getElementById('checkout-pix-btn')?.setAttribute('aria-expanded', 'false');
   if (box) box.classList.remove('hidden');
 }
 
-function copyPixKey() {
-  const key = siteData.giftsSection.pixKey || '';
-  if (!key || key === 'Informe sua chave PIX no Modo Edição') {
-    alert('Para configurar a sua chave PIX, ative o botão "Editar Site" no canto inferior direito e clique em "Configurar Chave PIX".');
+// Link de cartão de cada presente: o do próprio produto, senão o link geral do painel, senão o Casar.com
+function cardUrlForItem(cartItem) {
+  return (
+    payUrlFor(cartItem.id) ||
+    safePayUrl(siteData.giftsSection.cardUrl) ||
+    safePayUrl(siteData.giftsSection.casarUrl)
+  );
+}
+
+function toggleCheckoutPanel(which) {
+  const panels = { card: 'checkout-card-panel', pix: 'checkout-pix-panel' };
+  Object.entries(panels).forEach(([key, id]) => {
+    const show = key === which;
+    document.getElementById(id)?.classList.toggle('hidden', !show);
+    document.getElementById(`checkout-${key}-btn`)?.setAttribute('aria-expanded', String(show));
+  });
+}
+
+function showCardOptions() {
+  const panel = document.getElementById('checkout-card-panel');
+  if (!panel) return;
+  const rows = cart.map(item => ({ item, url: cardUrlForItem(item) }));
+  const total = cart.reduce((acc, item) => acc + Number(item.price || 0), 0);
+  const ownLinks = rows.filter(r => payUrlFor(r.item.id));
+  const generic = rows.filter(r => !payUrlFor(r.item.id));
+  const genericUrl = generic.length ? generic[0].url : '';
+  const genericTotal = generic.reduce((acc, r) => acc + Number(r.item.price || 0), 0);
+  const linkClass =
+    'inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-[3px] btn-rose no-underline font-semibold text-xs uppercase tracking-[0.12em] whitespace-nowrap';
+
+  if (!rows.some(r => r.url)) {
+    panel.innerHTML = `<p class="text-[#594849]">O pagamento no cartão ainda não foi configurado pelos noivos. Use a opção PIX ou fale com o casal.</p>`;
+    toggleCheckoutPanel('card');
     return;
   }
-  navigator.clipboard?.writeText(key);
-  alert(`Chave PIX copiada: ${key}\n\nObrigado pelo carinho com Abel & Beatriz!`);
+
+  let html = `<p class="font-semibold text-[var(--rose-dark)] mb-3">Pagamento no cartão · total ${formatBRL(total)}</p>`;
+  if (ownLinks.length) {
+    html += `<ul class="divide-y divide-[#f2e5dc]">${ownLinks
+      .map(
+        r => `<li class="py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <span class="min-w-0">${escapeHtml(r.item.title)} <span class="text-[#594849] whitespace-nowrap">· ${formatBRL(r.item.price)}</span></span>
+          <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="${linkClass}">Pagar ↗</a>
+        </li>`
+      )
+      .join('')}</ul>`;
+  }
+  if (generic.length && genericUrl) {
+    html += `<div class="${ownLinks.length ? 'mt-3 pt-3 border-t border-[#f2e5dc]' : ''} flex flex-wrap items-center justify-between gap-3">
+        <span class="min-w-0">${
+          generic.length === 1 ? escapeHtml(generic[0].item.title) : `${generic.length} presentes`
+        } <span class="text-[#594849] whitespace-nowrap">· ${formatBRL(genericTotal)}</span>
+        <span class="block text-xs text-[#756264] mt-0.5">Na página de pagamento, informe o valor de ${formatBRL(genericTotal)}.</span></span>
+        <a href="${escapeHtml(genericUrl)}" target="_blank" rel="noopener noreferrer" class="${linkClass}">Pagar ↗</a>
+      </div>`;
+  }
+  panel.innerHTML = html;
+  toggleCheckoutPanel('card');
+}
+
+function showPixOptions() {
+  const panel = document.getElementById('checkout-pix-panel');
+  if (!panel) return;
+  const key = (siteData.giftsSection.pixKey || '').trim();
+  const total = cart.reduce((acc, item) => acc + Number(item.price || 0), 0);
+  if (!key || key === PIX_PLACEHOLDER) {
+    panel.innerHTML = `<p class="text-[#594849]">A chave PIX ainda não foi configurada pelos noivos. Use a opção cartão ou fale com o casal.</p>`;
+    toggleCheckoutPanel('pix');
+    return;
+  }
+  const holder = (siteData.giftsSection.pixHolder || '').trim();
+  panel.innerHTML = `
+    <p class="font-semibold text-[var(--rose-dark)] mb-3">Pagamento via PIX · valor ${formatBRL(total)}</p>
+    <div class="flex flex-wrap items-center gap-3">
+      <code class="flex-1 min-w-0 break-all px-3 py-2.5 rounded bg-[#faf5ef] border border-[#e8d9d1] text-[#453334]">${escapeHtml(key)}</code>
+      <button type="button" id="copy-pix-btn" onclick="copyPixKey()" class="px-4 py-2.5 rounded-[3px] btn-rose font-semibold text-xs uppercase tracking-[0.12em] whitespace-nowrap">Copiar chave</button>
+    </div>
+    ${holder ? `<p class="mt-2 text-xs text-[#594849]">Recebedor: ${escapeHtml(holder)}</p>` : ''}
+    <p class="mt-2 text-xs text-[#594849]">No app do seu banco, escolha PIX › Pix copia e cola ou Chave, cole a chave e informe o valor de ${formatBRL(total)}.</p>
+  `;
+  toggleCheckoutPanel('pix');
+}
+
+async function copyPixKey() {
+  const key = (siteData.giftsSection.pixKey || '').trim();
+  if (!key || key === PIX_PLACEHOLDER) return;
+  const btn = document.getElementById('copy-pix-btn');
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(key);
+    copied = true;
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = key;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
+    ta.remove();
+  }
+  if (btn) {
+    btn.textContent = copied ? 'Copiada ✓' : 'Selecione e copie';
+    clearTimeout(window._pixCopyTimer);
+    window._pixCopyTimer = setTimeout(() => (btn.textContent = 'Copiar chave'), 2500);
+  }
 }
 
 // ============================================================================

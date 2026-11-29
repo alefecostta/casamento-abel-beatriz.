@@ -424,9 +424,13 @@
               <input class="field" id="pix-holder" maxlength="120" />
             </div>
             <div>
+              <label class="lbl" for="card-url">Link geral para pagar no cartão</label>
+              <input class="field" id="card-url" type="url" maxlength="2000" placeholder="https://link.mercadopago.com.br/..." />
+              <div class="hint">Usado na opção “Presentear no cartão” para os produtos que não têm link próprio. Se ficar vazio, usa o link do Casar.com abaixo.</div>
+            </div>
+            <div>
               <label class="lbl" for="casar-url">Link da lista no Casar.com</label>
               <input class="field" id="casar-url" type="url" maxlength="500" placeholder="https://noivos.casar.com/..." />
-              <div class="hint">Usado no botão “Cartão de crédito em até 6x ou Boleto”.</div>
             </div>
             <div class="btn-row"><button class="btn btn-primary" type="submit">Salvar pagamento</button></div>
           </form>
@@ -1302,6 +1306,7 @@
       $('pix-key').value = g.pixKey && g.pixKey !== PIX_PLACEHOLDER ? g.pixKey : '';
       $('pix-holder').value = g.pixHolder || '';
       $('casar-url').value = g.casarUrl || '';
+      $('card-url').value = g.cardUrl || '';
       $('import-url').value = g.casarUrl || 'https://noivos.casar.com/beatrizoliveira-e-abelcosta';
       renderPhotos();
     }
@@ -1309,12 +1314,15 @@
     $('pay-form').addEventListener('submit', async e => {
       e.preventDefault();
       const url = $('casar-url').value.trim();
+      const cardUrl = $('card-url').value.trim();
       if (url && !/^https:\/\//i.test(url)) return toast('O link do Casar.com deve começar com https://', true);
+      if (cardUrl && !/^https:\/\//i.test(cardUrl)) return toast('O link do cartão deve começar com https://', true);
       const g = data.giftsSection;
-      const before = { pixKey: g.pixKey, pixHolder: g.pixHolder, casarUrl: g.casarUrl };
+      const before = { pixKey: g.pixKey, pixHolder: g.pixHolder, casarUrl: g.casarUrl, cardUrl: g.cardUrl };
       g.pixKey = $('pix-key').value.trim() || PIX_PLACEHOLDER;
       g.pixHolder = $('pix-holder').value.trim();
       g.casarUrl = url;
+      g.cardUrl = cardUrl;
       if (!(await save('Dados de pagamento salvos.'))) Object.assign(g, before);
     });
 
