@@ -117,6 +117,7 @@
     .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .thumb.empty { color: #c9a9a4; font-size: 12px; text-align: center; }
     .row .cat { font-size: 12px; color: var(--rose); font-weight: 600; letter-spacing: .02em; }
+    .pay-tag { color: var(--ok); }
     .row .name { font-family: 'Alegreya', serif; font-size: 19px; line-height: 1.25; margin-top: 2px; overflow-wrap: anywhere; }
     .price { font-weight: 600; font-size: 17px; color: var(--rose-dark); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
     .price small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
@@ -468,6 +469,11 @@
           </div>
         </div>
         <div>
+          <label class="lbl" for="p-pay">Link de pagamento (opcional)</label>
+          <input class="field" id="p-pay" type="url" maxlength="2000" placeholder="https://link.mercadopago.com.br/..." />
+          <div class="hint">Com o link, o botão “Presentear” deste produto leva direto para o pagamento. Sem link, o produto vai para o carrinho.</div>
+        </div>
+        <div>
           <span class="lbl">Foto</span>
           <div class="photo-box">
             <div class="photo-preview" id="p-preview">Sem foto</div>
@@ -702,7 +708,7 @@
             ${item.img ? `<img src="${esc(item.img)}" alt="" loading="lazy" />` : 'Sem foto'}
           </div>
           <div>
-            <div class="cat">${esc(item.category || 'Outros')}</div>
+            <div class="cat">${esc(item.category || 'Outros')}${item.payUrl ? ' · <span class="pay-tag">Link de pagamento ✓</span>' : ''}</div>
             <div class="name">${esc(item.title || 'Sem nome')}</div>
           </div>
           <div class="price">${brl(item.price)}<small>6x de ${brl((Number(item.price) || 0) / 6)}</small></div>
@@ -799,6 +805,7 @@
       const filterCat = $('filter-cat').value;
       $('p-category').value = current || (CATEGORIES.includes(filterCat) ? filterCat : CATEGORIES[0]);
       $('p-price').value = item ? priceToInput(item.price) : '';
+      $('p-pay').value = item ? item.payUrl || '' : '';
       $('p-img').value = item && item.img && !item.img.startsWith('/uploads/') ? item.img : '';
       $('p-delete').hidden = !item;
       $('p-error').textContent = '';
@@ -832,6 +839,7 @@
       const title = $('p-title').value.trim();
       const category = $('p-category').value.trim();
       const price = parsePrice($('p-price').value);
+      const payUrl = $('p-pay').value.trim();
       const urlField = $('p-img').value.trim();
       if (urlField && pendingImg !== urlField) setPreview(urlField);
       const img = pendingImg;
@@ -840,15 +848,20 @@
       if (!category) return ($('p-error').textContent = 'Informe a categoria.');
       if (!Number.isFinite(price)) return ($('p-error').textContent = 'Valor inválido. Exemplo: 1.250,00');
       if (img && !/^(https?:\/\/|\/uploads\/)/i.test(img)) return ($('p-error').textContent = 'O link da foto deve começar com https://');
+      if (payUrl) {
+        let okPay = /^https:\/\//i.test(payUrl);
+        try { new URL(payUrl); } catch (e) { okPay = false; }
+        if (!okPay) return ($('p-error').textContent = 'O link de pagamento deve começar com https://');
+      }
 
       const btn = $('p-save');
       btn.disabled = true;
       const before = JSON.stringify(items());
       if (editingId == null) {
-        items().unshift({ id: newId(), title, price, category, img });
+        items().unshift({ id: newId(), title, price, category, img, payUrl });
       } else {
         const idx = findIndex(editingId);
-        if (idx >= 0) Object.assign(items()[idx], { title, price, category, img });
+        if (idx >= 0) Object.assign(items()[idx], { title, price, category, img, payUrl });
       }
       const ok = await save(editingId == null ? 'Produto adicionado ao site.' : 'Produto atualizado no site.');
       btn.disabled = false;

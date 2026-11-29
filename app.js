@@ -19,6 +19,22 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+// Link de pagamento do produto: só aceita https://
+function safePayUrl(value) {
+  const url = String(value || '').trim();
+  if (!/^https:\/\//i.test(url)) return '';
+  try {
+    return new URL(url).href;
+  } catch (e) {
+    return '';
+  }
+}
+
+function payUrlFor(giftId) {
+  const item = (siteData.giftsSection.items || []).find(i => i.id === giftId);
+  return item ? safePayUrl(item.payUrl) : '';
+}
+
 // Controla quem vê o botão "Editar Site" e o atalho para o painel
 function applyAdminVisibility() {
   const canEdit = !serverMode || serverAdmin;
@@ -1171,6 +1187,7 @@ function renderGiftsList() {
     .map(item => {
       const installment = formatBRL(Number(item.price) / 6);
       const inCart = cart.some(c => c.id === item.id);
+      const payUrl = safePayUrl(item.payUrl);
       return `
       <article class="bg-[#fffdfb] border border-[#e8d9d1] rounded-[4px] p-5 flex flex-col justify-between shadow-xs hover:shadow-md transition relative group">
         ${
@@ -1214,7 +1231,17 @@ function renderGiftsList() {
             ou em até 6x de ${installment}
           </div>
 
-          <button
+          ${
+            payUrl && !isEditMode
+              ? `<a
+            href="${escapeHtml(payUrl)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block w-full text-center no-underline py-2.5 px-4 rounded-[3px] font-work text-xs uppercase tracking-[0.14em] font-semibold transition btn-rose"
+          >
+            Presentear ↗
+          </a>`
+              : `<button
             type="button"
             onclick="addToCart(${item.id})"
             class="w-full py-2.5 px-4 rounded-[3px] font-work text-xs uppercase tracking-[0.14em] font-semibold transition ${
@@ -1224,7 +1251,8 @@ function renderGiftsList() {
             }"
           >
             ${inCart ? '✓ No Carrinho (Ver)' : 'Presentear'}
-          </button>
+          </button>`
+          }
         </div>
       </article>
     `;
@@ -1401,9 +1429,16 @@ function renderCartModalContent() {
             <img src="${item.img}" alt="${item.title}" class="w-16 h-16 object-contain border border-[#e8d9d1] rounded p-1 bg-white shrink-0" />
             <div>
               <h4 class="font-medium text-[#453334] text-lg leading-snug">${item.title}</h4>
-              <button type="button" onclick="removeFromCart(${item.id})" class="text-xs font-work text-red-600 underline hover:text-red-800 mt-1">
-                Remover
-              </button>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                ${
+                  payUrlFor(item.id)
+                    ? `<a href="${escapeHtml(payUrlFor(item.id))}" target="_blank" rel="noopener noreferrer" class="text-xs font-work font-semibold text-[var(--rose-dark)] underline">Pagar este presente ↗</a>`
+                    : ''
+                }
+                <button type="button" onclick="removeFromCart(${item.id})" class="text-xs font-work text-red-600 underline hover:text-red-800">
+                  Remover
+                </button>
+              </div>
             </div>
           </div>
           <div class="font-work font-medium text-[#453334] shrink-0">
