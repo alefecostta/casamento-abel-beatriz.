@@ -24,6 +24,7 @@ const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 const MAX_SAVE_BYTES = 60 * 1024 * 1024; // site com fotos embutidas pode ser grande
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024; // corpo JSON do upload (foto de até ~8 MB)
 const MAX_SMALL_BYTES = 16 * 1024;
+const MAX_RSVP_PEOPLE = 4; // limite de pessoas por confirmação de presença
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -353,14 +354,16 @@ async function handleApi(req, res, pathname) {
     const body = await readJsonBody(req, MAX_SMALL_BYTES);
     const attendance = body.attendance === 'Sim' ? 'Sim' : body.attendance === 'Não' ? 'Não' : '';
     const message = cleanText(body.message, 1000);
-    // Um nome por pessoa (até 20); respostas antigas mandam só "name" + "count"
+    // Um nome por pessoa, no máximo MAX_RSVP_PEOPLE por resposta
     const guests = (Array.isArray(body.guests) ? body.guests : [body.name])
       .map(g => cleanText(g, 100).replace(/\s+/g, ' '))
-      .filter(Boolean)
-      .slice(0, 20);
+      .filter(Boolean);
+    if (guests.length > MAX_RSVP_PEOPLE) {
+      return sendJson(res, 400, { ok: false, error: `Cada resposta pode ter no máximo ${MAX_RSVP_PEOPLE} pessoas.` });
+    }
     const name = guests[0] || '';
     if (!name || !attendance) return sendJson(res, 400, { ok: false, error: 'Informe o nome de cada pessoa e a resposta.' });
-    const count = Array.isArray(body.guests) ? guests.length : Math.min(20, Math.max(1, parseInt(body.count, 10) || 1));
+    const count = Array.isArray(body.guests) ? guests.length : Math.min(MAX_RSVP_PEOPLE, Math.max(1, parseInt(body.count, 10) || 1));
     const entry = {
       id: Date.now() * 1000 + crypto.randomInt(1000),
       name,

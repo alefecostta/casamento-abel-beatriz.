@@ -1586,12 +1586,14 @@ async function copyPixKey() {
 // ============================================================================
 // RSVP (CONFIRMAÇÃO DE PRESENÇA)
 // ============================================================================
+const MAX_RSVP_PEOPLE = 4;
+
 // Mostra uma caixa de nome para cada pessoa escolhida em "Quantas pessoas"
 function renderGuestNameFields() {
   const box = document.getElementById('guest-names');
   const select = document.getElementById('guest-count');
   if (!box || !select) return;
-  const count = Math.min(10, Math.max(1, parseInt(select.value, 10) || 1));
+  const count = Math.min(MAX_RSVP_PEOPLE, Math.max(1, parseInt(select.value, 10) || 1));
   const current = [...box.querySelectorAll('input')].map(i => i.value);
   box.innerHTML = Array.from({ length: count }, (_, i) => {
     const id = i === 0 ? 'guest-name' : `guest-name-${i + 1}`;
@@ -1619,6 +1621,13 @@ function handleRsvpSubmit(event) {
   const expected = parseInt(document.getElementById('guest-count').value, 10) || 1;
   const feedback = document.getElementById('rsvp-feedback');
 
+  if (expected > MAX_RSVP_PEOPLE || guests.length > MAX_RSVP_PEOPLE) {
+    if (feedback) {
+      feedback.textContent = `Cada resposta pode ter no máximo ${MAX_RSVP_PEOPLE} pessoas.`;
+      feedback.classList.remove('hidden');
+    }
+    return;
+  }
   if (guests.length !== expected) {
     if (feedback) {
       feedback.textContent = 'Preencha o nome de todas as pessoas.';
